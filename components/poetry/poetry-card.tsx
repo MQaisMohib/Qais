@@ -3,16 +3,15 @@
 import Link from "next/link";
 import { Heart } from "lucide-react";
 import type { Poem } from "@/lib/data/types";
-import { getCategoryById, getProfileById } from "@/lib/data/mock";
 import { useQais } from "@/lib/store/qais-store";
 import { DiamondDivider } from "./diamond-divider";
 
 export function PoetryCard({ poem }: { poem: Poem }) {
-  const { lang, likedPoemIds, toggleLikePoem } = useQais();
-  const author = getProfileById(poem.author_id);
-  const category = getCategoryById(poem.category_id);
+  const { lang, profiles, categories, likedPoemIds, toggleLikePoem } = useQais();
+  const author = profiles.find((p) => p.id === poem.author_id);
+  const category = categories.find((c) => c.id === poem.category_id);
   const isLiked = likedPoemIds.includes(poem.id);
-  const displayLikes = poem.likes_count + (isLiked ? 1 : 0);
+  const displayLikes = poem.likes_count;
 
   return (
     <article className="group flex flex-col gap-4 rounded-[24px] border border-border bg-card p-6 transition-transform duration-200 ease-out hover:-translate-y-1">

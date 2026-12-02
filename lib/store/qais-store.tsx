@@ -1,8 +1,14 @@
 "use client";
 
 import * as React from "react";
-import type { Book, Poem, Profile, UserRole } from "@/lib/data/types";
-import { BOOKS, POEMS, PROFILES } from "@/lib/data/mock";
+import type {
+  Book,
+  Category,
+  PlatformSettings,
+  Poem,
+  Profile,
+  UserRole,
+} from "@/lib/data/types";
 import { createClient } from "@/lib/supabase/client";
 
 export type Lang = "ur" | "en";
@@ -22,11 +28,11 @@ interface QaisContextValue {
   lang: Lang;
   setLang: (lang: Lang) => void;
   toggleLang: () => void;
+  loadingData: boolean;
 
   user: Profile | null;
-  loginAsDemo: (role: UserRole) => void;
-  loginWithEmail: (email: string, name?: string, role?: UserRole) => void;
-  logout: () => void;
+  loginAsDemo: (role: UserRole) => Promise<boolean>;
+  logout: () => Promise<void>;
 
   cart: CartItem[];
   addToCart: (book: Book, qty?: number) => void;
@@ -35,18 +41,29 @@ interface QaisContextValue {
   clearCart: () => void;
   cartCount: number;
 
+  categories: Category[];
+  profiles: Profile[];
+  poems: Poem[];
+  books: Book[];
+  platformSettings: PlatformSettings;
+  refreshData: () => Promise<void>;
+
   likedPoemIds: string[];
-  toggleLikePoem: (poemId: string) => void;
+  toggleLikePoem: (poemId: string) => Promise<void>;
   savedPoemIds: string[];
-  toggleSavePoem: (poemId: string) => void;
+  toggleSavePoem: (poemId: string) => Promise<void>;
   followedPoetIds: string[];
   toggleFollowPoet: (poetId: string) => void;
 
-  poems: Poem[];
-  books: Book[];
-  submitPoem: (poem: Omit<Poem, "id" | "slug" | "likes_count" | "created_at">) => void;
-  approvePoem: (poemId: string, approve: boolean) => void;
-  approveBook: (bookId: string, approve: boolean) => void;
+  submitPoem: (data: {
+    title: string;
+    categoryId: string;
+    body: string;
+    tags: string[];
+    status: "draft" | "submitted";
+  }) => Promise<boolean>;
+  approvePoem: (poemId: string, approve: boolean) => Promise<void>;
+  approveBook: (bookId: string, approve: boolean) => Promise<void>;
 
   toasts: ToastMessage[];
   showToast: (message: string, variant?: ToastMessage["variant"]) => void;
@@ -55,75 +72,31 @@ interface QaisContextValue {
 
 const QaisContext = React.createContext<QaisContextValue | undefined>(undefined);
 
+const DEMO_CREDS: Record<UserRole, { email: string; password: string }> = {
+  reader: { email: "reader@qais.pk", password: "QaisReader123!" },
+  poet: { email: "poet@qais.pk", password: "QaisPoet123!" },
+  admin: { email: "admin@qais.pk", password: "QaisAdmin123!" },
+};
+
 export function QaisProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = React.useState<Lang>("ur");
+  const [loadingData, setLoadingData] = React.useState(true);
   const [user, setUser] = React.useState<Profile | null>(null);
-  const [cart, setCart] = React.useState<CartItem[]>([
-    { book: BOOKS[0], quantity: 1 },
-  ]);
+  const [cart, setCart] = React.useState<CartItem[]>([]);
+  const [categories, setCategories] = React.useState<Category[]>([]);
+  const [profiles, setProfiles] = React.useState<Profile[]>([]);
+  const [poems, setPoems] = React.useState<Poem[]>([]);
+  const [books, setBooks] = React.useState<Book[]>([]);
+  const [platformSettings, setPlatformSettings] =
+    React.useState<PlatformSettings>({
+      commission_percent: 10,
+      shipping_fee_pkr: 200,
+      min_payout_pkr: 1000,
+    });
   const [likedPoemIds, setLikedPoemIds] = React.useState<string[]>([]);
   const [savedPoemIds, setSavedPoemIds] = React.useState<string[]>([]);
   const [followedPoetIds, setFollowedPoetIds] = React.useState<string[]>([]);
-  const [poems, setPoems] = React.useState<Poem[]>(POEMS);
-  const [books, setBooks] = React.useState<Book[]>(BOOKS);
   const [toasts, setToasts] = React.useState<ToastMessage[]>([]);
-
-  React.useEffect(() => {
-    const savedLang = window.localStorage.getItem("qais-lang");
-    if (savedLang === "en" || savedLang === "ur") {
-      setLangState(savedLang);
-      document.documentElement.lang = savedLang;
-      document.documentElement.dir = savedLang === "ur" ? "rtl" : "ltr";
-    }
-
-    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
-      return;
-    }
-
-    const supabase = createClient();
-
-    async function loadProfile(userId: string) {
-      const { data } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", userId)
-        .single();
-      if (data) {
-        setUser({
-          id: data.id,
-          username: data.username,
-          full_name: data.full_name,
-          full_name_en: data.full_name_en ?? data.full_name,
-          role: data.role as UserRole,
-          bio: data.bio ?? "",
-          bio_en: data.bio_en ?? "",
-          city: data.city ?? "",
-          city_en: data.city ?? "",
-          followers_count: 0,
-          poems_count: 0,
-          books_count: 0,
-          is_founder: data.is_founder,
-          avatar_url: data.avatar_url,
-        });
-      }
-    }
-
-    supabase.auth.getUser().then(({ data: { user: authUser } }) => {
-      if (authUser) loadProfile(authUser.id);
-    });
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session?.user) {
-        loadProfile(session.user.id);
-      } else {
-        setUser(null);
-      }
-    });
-
-    return () => subscription.unsubscribe();
-  }, []);
 
   const showToast = React.useCallback(
     (message: string, variant: ToastMessage["variant"] = "default") => {
@@ -140,6 +113,165 @@ export function QaisProvider({ children }: { children: React.ReactNode }) {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
+  const refreshData = React.useCallback(async () => {
+    if (
+      !process.env.NEXT_PUBLIC_SUPABASE_URL ||
+      !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+    ) {
+      setLoadingData(false);
+      return;
+    }
+
+    const supabase = createClient();
+
+    const [
+      { data: catData },
+      { data: profData },
+      { data: poemData },
+      { data: bookData },
+      { data: likesData },
+      { data: settingsData },
+      {
+        data: { user: authUser },
+      },
+    ] = await Promise.all([
+      supabase.from("categories").select("*"),
+      supabase.from("profiles").select("*"),
+      supabase.from("poems").select("*").order("created_at", { ascending: false }),
+      supabase.from("books").select("*").order("created_at", { ascending: false }),
+      supabase.from("likes").select("poem_id, user_id"),
+      supabase.from("platform_settings").select("*").eq("id", 1).maybeSingle(),
+      supabase.auth.getUser(),
+    ]);
+
+    if (catData) setCategories(catData as Category[]);
+
+    const likeCounts: Record<string, number> = {};
+    const myLikes: string[] = [];
+    for (const row of likesData ?? []) {
+      likeCounts[row.poem_id] = (likeCounts[row.poem_id] ?? 0) + 1;
+      if (authUser && row.user_id === authUser.id) {
+        myLikes.push(row.poem_id);
+      }
+    }
+    setLikedPoemIds(myLikes);
+
+    if (poemData) {
+      setPoems(
+        poemData.map((p) => ({
+          ...p,
+          likes_count: likeCounts[p.id] ?? 0,
+        })) as Poem[]
+      );
+    }
+
+    if (bookData) {
+      setBooks(
+        bookData.map((b) => ({
+          ...b,
+          rating: 4.8,
+          reviews_count: 12,
+        })) as Book[]
+      );
+    }
+
+    if (profData) {
+      setProfiles(
+        profData.map((pr) => ({
+          ...pr,
+          full_name_en: pr.full_name_en ?? pr.full_name,
+          city_en: pr.city ?? "",
+          followers_count: 0,
+          poems_count:
+            poemData?.filter(
+              (pm) => pm.author_id === pr.id && pm.status === "published"
+            ).length ?? 0,
+          books_count:
+            bookData?.filter(
+              (bk) => bk.seller_id === pr.id && bk.status === "approved"
+            ).length ?? 0,
+        })) as Profile[]
+      );
+    }
+
+    if (settingsData) {
+      setPlatformSettings({
+        commission_percent: Number(settingsData.commission_percent),
+        shipping_fee_pkr: settingsData.shipping_fee_pkr,
+        min_payout_pkr: settingsData.min_payout_pkr,
+      });
+    }
+
+    if (authUser) {
+      const { data: myProfile } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", authUser.id)
+        .maybeSingle();
+      if (myProfile) {
+        setUser({
+          ...myProfile,
+          full_name_en: myProfile.full_name_en ?? myProfile.full_name,
+          city_en: myProfile.city ?? "",
+          followers_count: 0,
+          poems_count: 0,
+          books_count: 0,
+        } as Profile);
+      }
+
+      const { data: mySaves } = await supabase
+        .from("saves")
+        .select("poem_id")
+        .eq("user_id", authUser.id);
+      setSavedPoemIds((mySaves ?? []).map((s) => s.poem_id));
+    } else {
+      setUser(null);
+      setSavedPoemIds([]);
+    }
+
+    setLoadingData(false);
+  }, []);
+
+  React.useEffect(() => {
+    const savedLang = window.localStorage.getItem("qais-lang");
+    if (savedLang === "en" || savedLang === "ur") {
+      setLangState(savedLang);
+      document.documentElement.lang = savedLang;
+      document.documentElement.dir = savedLang === "ur" ? "rtl" : "ltr";
+    }
+
+    const savedCart = window.localStorage.getItem("qais-cart");
+    if (savedCart) {
+      try {
+        setCart(JSON.parse(savedCart));
+      } catch {
+        // ignore invalid cart cache
+      }
+    }
+
+    refreshData();
+
+    if (
+      !process.env.NEXT_PUBLIC_SUPABASE_URL ||
+      !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+    ) {
+      return;
+    }
+
+    const supabase = createClient();
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(() => {
+      refreshData();
+    });
+
+    return () => subscription.unsubscribe();
+  }, [refreshData]);
+
+  React.useEffect(() => {
+    window.localStorage.setItem("qais-cart", JSON.stringify(cart));
+  }, [cart]);
+
   const setLang = React.useCallback((next: Lang) => {
     setLangState(next);
     window.localStorage.setItem("qais-lang", next);
@@ -152,57 +284,33 @@ export function QaisProvider({ children }: { children: React.ReactNode }) {
   }, [lang, setLang]);
 
   const loginAsDemo = React.useCallback(
-    (role: UserRole) => {
-      const match =
-        role === "admin"
-          ? PROFILES.find((p) => p.role === "admin")
-          : role === "poet"
-          ? PROFILES.find((p) => p.role === "poet")
-          : PROFILES.find((p) => p.role === "reader");
-      if (match) {
-        setUser(match);
-        showToast(
-          lang === "ur"
-            ? `خوش آمدید، ${match.full_name}`
-            : `Welcome, ${match.full_name_en}`,
-          "success"
-        );
-      }
-    },
-    [lang, showToast]
-  );
-
-  const loginWithEmail = React.useCallback(
-    (email: string, name?: string, role: UserRole = "reader") => {
-      const display = name?.trim() || email.split("@")[0] || "قاری";
-      setUser({
-        id: `demo-${Date.now()}`,
-        username: display.toLowerCase().replace(/\s+/g, "-"),
-        full_name: display,
-        full_name_en: display,
-        role,
-        bio: "قیس کمیونٹی کے رکن",
-        bio_en: "Qais community member",
-        city: "لاہور، پاکستان",
-        city_en: "Lahore, Pakistan",
-        followers_count: 0,
-        poems_count: 0,
-        books_count: 0,
+    async (role: UserRole): Promise<boolean> => {
+      const creds = DEMO_CREDS[role];
+      const supabase = createClient();
+      const { error } = await supabase.auth.signInWithPassword({
+        email: creds.email,
+        password: creds.password,
       });
+      if (error) {
+        showToast(error.message, "error");
+        return false;
+      }
+      await refreshData();
       showToast(
-        lang === "ur" ? `خوش آمدید، ${display}` : `Welcome, ${display}`,
+        lang === "ur" ? "ڈیمو اکاؤنٹ سے لاگ ان ہو گیا!" : "Signed in to demo account!",
         "success"
       );
+      return true;
     },
-    [lang, showToast]
+    [lang, refreshData, showToast]
   );
 
   const logout = React.useCallback(async () => {
-    if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
-      const supabase = createClient();
-      await supabase.auth.signOut();
-    }
+    const supabase = createClient();
+    await supabase.auth.signOut();
     setUser(null);
+    setLikedPoemIds([]);
+    setSavedPoemIds([]);
     showToast(lang === "ur" ? "آپ لاگ آؤٹ ہو گئے ہیں" : "Signed out");
   }, [lang, showToast]);
 
@@ -252,30 +360,69 @@ export function QaisProvider({ children }: { children: React.ReactNode }) {
     [cart]
   );
 
-  const toggleLikePoem = React.useCallback((poemId: string) => {
-    setLikedPoemIds((prev) =>
-      prev.includes(poemId) ? prev.filter((id) => id !== poemId) : [...prev, poemId]
-    );
-  }, []);
+  const toggleLikePoem = React.useCallback(
+    async (poemId: string) => {
+      if (!user) {
+        showToast(
+          lang === "ur"
+            ? "پسند کرنے کے لیے پہلے داخل ہوں"
+            : "Please sign in to like poems",
+          "error"
+        );
+        return;
+      }
+      const res = await fetch(`/api/poems/${poemId}/like`, { method: "POST" });
+      if (!res.ok) {
+        showToast(lang === "ur" ? "عمل مکمل نہ ہو سکا" : "Action failed", "error");
+        return;
+      }
+      const { liked } = await res.json();
+      setLikedPoemIds((prev) =>
+        liked ? [...prev, poemId] : prev.filter((id) => id !== poemId)
+      );
+      setPoems((prev) =>
+        prev.map((p) =>
+          p.id === poemId
+            ? { ...p, likes_count: Math.max(0, p.likes_count + (liked ? 1 : -1)) }
+            : p
+        )
+      );
+    },
+    [lang, showToast, user]
+  );
 
   const toggleSavePoem = React.useCallback(
-    (poemId: string) => {
-      setSavedPoemIds((prev) => {
-        const exists = prev.includes(poemId);
+    async (poemId: string) => {
+      if (!user) {
         showToast(
-          exists
-            ? lang === "ur"
-              ? "محفوظ فہرست سے ہٹا دیا گیا"
-              : "Removed from saved"
-            : lang === "ur"
-            ? "کلام محفوظ کر لیا گیا"
-            : "Poem saved to your library",
-          "success"
+          lang === "ur"
+            ? "محفوظ کرنے کے لیے پہلے داخل ہوں"
+            : "Please sign in to save poems",
+          "error"
         );
-        return exists ? prev.filter((id) => id !== poemId) : [...prev, poemId];
-      });
+        return;
+      }
+      const res = await fetch(`/api/poems/${poemId}/save`, { method: "POST" });
+      if (!res.ok) {
+        showToast(lang === "ur" ? "عمل مکمل نہ ہو سکا" : "Action failed", "error");
+        return;
+      }
+      const { saved } = await res.json();
+      setSavedPoemIds((prev) =>
+        saved ? [...prev, poemId] : prev.filter((id) => id !== poemId)
+      );
+      showToast(
+        saved
+          ? lang === "ur"
+            ? "کلام محفوظ کر لیا گیا"
+            : "Poem saved to your library"
+          : lang === "ur"
+          ? "محفوظ فہرست سے ہٹا دیا گیا"
+          : "Removed from saved",
+        "success"
+      );
     },
-    [lang, showToast]
+    [lang, showToast, user]
   );
 
   const toggleFollowPoet = React.useCallback(
@@ -299,16 +446,24 @@ export function QaisProvider({ children }: { children: React.ReactNode }) {
   );
 
   const submitPoem = React.useCallback(
-    (data: Omit<Poem, "id" | "slug" | "likes_count" | "created_at">) => {
-      const slug = `poem-${Date.now()}`;
-      const newPoem: Poem = {
-        ...data,
-        id: slug,
-        slug,
-        likes_count: 0,
-        created_at: new Date().toISOString().slice(0, 10),
-      };
-      setPoems((prev) => [newPoem, ...prev]);
+    async (data: {
+      title: string;
+      categoryId: string;
+      body: string;
+      tags: string[];
+      status: "draft" | "submitted";
+    }): Promise<boolean> => {
+      const res = await fetch("/api/poems", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        showToast(err.error ?? "Failed to save poem", "error");
+        return false;
+      }
+      await refreshData();
       showToast(
         data.status === "submitted"
           ? lang === "ur"
@@ -319,19 +474,23 @@ export function QaisProvider({ children }: { children: React.ReactNode }) {
           : "Draft saved",
         "success"
       );
+      return true;
     },
-    [lang, showToast]
+    [lang, refreshData, showToast]
   );
 
   const approvePoem = React.useCallback(
-    (poemId: string, approve: boolean) => {
-      setPoems((prev) =>
-        prev.map((p) =>
-          p.id === poemId
-            ? { ...p, status: approve ? "published" : "rejected" }
-            : p
-        )
-      );
+    async (poemId: string, approve: boolean) => {
+      const res = await fetch(`/api/admin/poems/${poemId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: approve ? "publish" : "reject" }),
+      });
+      if (!res.ok) {
+        showToast("Failed to update poem", "error");
+        return;
+      }
+      await refreshData();
       showToast(
         approve
           ? lang === "ur"
@@ -343,18 +502,21 @@ export function QaisProvider({ children }: { children: React.ReactNode }) {
         approve ? "success" : "default"
       );
     },
-    [lang, showToast]
+    [lang, refreshData, showToast]
   );
 
   const approveBook = React.useCallback(
-    (bookId: string, approve: boolean) => {
-      setBooks((prev) =>
-        prev.map((b) =>
-          b.id === bookId
-            ? { ...b, status: approve ? "approved" : "rejected" }
-            : b
-        )
-      );
+    async (bookId: string, approve: boolean) => {
+      const res = await fetch(`/api/admin/books/${bookId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: approve ? "approve" : "reject" }),
+      });
+      if (!res.ok) {
+        showToast("Failed to update book", "error");
+        return;
+      }
+      await refreshData();
       showToast(
         approve
           ? lang === "ur"
@@ -366,7 +528,7 @@ export function QaisProvider({ children }: { children: React.ReactNode }) {
         approve ? "success" : "default"
       );
     },
-    [lang, showToast]
+    [lang, refreshData, showToast]
   );
 
   return (
@@ -375,9 +537,9 @@ export function QaisProvider({ children }: { children: React.ReactNode }) {
         lang,
         setLang,
         toggleLang,
+        loadingData,
         user,
         loginAsDemo,
-        loginWithEmail,
         logout,
         cart,
         addToCart,
@@ -385,14 +547,18 @@ export function QaisProvider({ children }: { children: React.ReactNode }) {
         removeFromCart,
         clearCart,
         cartCount,
+        categories,
+        profiles,
+        poems,
+        books,
+        platformSettings,
+        refreshData,
         likedPoemIds,
         toggleLikePoem,
         savedPoemIds,
         toggleSavePoem,
         followedPoetIds,
         toggleFollowPoet,
-        poems,
-        books,
         submitPoem,
         approvePoem,
         approveBook,

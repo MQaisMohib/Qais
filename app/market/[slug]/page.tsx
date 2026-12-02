@@ -3,17 +3,18 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Star } from "lucide-react";
-import { getProfileById } from "@/lib/data/mock";
 import { formatPKR, toUrduDigits } from "@/lib/utils/format";
 import { useQais } from "@/lib/store/qais-store";
 import { BookCover } from "@/components/market/book-cover";
 
 export default function BookDetailPage() {
   const params = useParams<{ slug: string }>();
-  const { lang, books, addToCart } = useQais();
+  const { lang, books, profiles, addToCart } = useQais();
 
   const book = books.find((b) => b.slug === params.slug) ?? books[0];
-  const seller = getProfileById(book.seller_id);
+  const seller = profiles.find((p) => p.id === book?.seller_id);
+
+  if (!book) return null;
 
   return (
     <main className="mx-auto max-w-[1160px] px-5 py-10">

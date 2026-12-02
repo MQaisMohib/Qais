@@ -3,7 +3,6 @@
 import * as React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { PROFILES } from "@/lib/data/mock";
 import { formatPKR, toUrduDigits } from "@/lib/utils/format";
 import { useQais } from "@/lib/store/qais-store";
 import { PoetryCard } from "@/components/poetry/poetry-card";
@@ -11,11 +10,11 @@ import { BookCover } from "@/components/market/book-cover";
 
 export default function PoetProfilePage() {
   const params = useParams<{ username: string }>();
-  const { lang, poems, books, followedPoetIds, toggleFollowPoet } = useQais();
+  const { lang, poems, books, profiles, followedPoetIds, toggleFollowPoet } = useQais();
   const [tab, setTab] = React.useState<"poems" | "books" | "bio">("poems");
 
   const poet =
-    PROFILES.find((p) => p.username === params.username) ?? PROFILES[0];
+    profiles.find((p) => p.username === params.username) ?? profiles[0];
   const isFollowing = followedPoetIds.includes(poet.id);
 
   const poetPoems = poems.filter(

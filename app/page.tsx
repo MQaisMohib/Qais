@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { CATEGORIES, PROFILES, getProfileById } from "@/lib/data/mock";
 import { formatPKR, toUrduDigits } from "@/lib/utils/format";
 import { useQais } from "@/lib/store/qais-store";
 import { BookCover } from "@/components/market/book-cover";
@@ -11,7 +10,7 @@ import { PoetryCard } from "@/components/poetry/poetry-card";
 import { DiamondDivider } from "@/components/poetry/diamond-divider";
 
 export default function HomePage() {
-  const { lang, poems, books, showToast } = useQais();
+  const { lang, poems, books, categories, profiles, showToast } = useQais();
   const [activeSlide, setActiveSlide] = React.useState(0);
   const [selectedCategory, setSelectedCategory] = React.useState<string>("all");
   const [newsletterEmail, setNewsletterEmail] = React.useState("");
@@ -42,20 +41,32 @@ export default function HomePage() {
       .slice(0, 4);
   }, [publishedPoems, selectedCategory]);
 
-  const featuredPoets = PROFILES.filter((p) => p.role !== "reader").slice(0, 3);
+  const featuredPoets = profiles.filter((p) => p.role !== "reader").slice(0, 3);
 
   const activeBook = ownerBooks[activeSlide] ?? ownerBooks[0];
   const prevBook =
     ownerBooks[(activeSlide - 1 + ownerBooks.length) % ownerBooks.length];
   const nextBook = ownerBooks[(activeSlide + 1) % ownerBooks.length];
 
-  function handleNewsletter(e: React.FormEvent) {
+  async function handleNewsletter(e: React.FormEvent) {
     e.preventDefault();
     if (!newsletterEmail.trim() || !newsletterEmail.includes("@")) {
       showToast(
         lang === "ur"
           ? "براہ کرم درست ای میل درج کریں"
           : "Please enter a valid email address",
+        "error"
+      );
+      return;
+    }
+    const res = await fetch("/api/newsletter", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: newsletterEmail.trim() }),
+    });
+    if (!res.ok) {
+      showToast(
+        lang === "ur" ? "ای میل محفوظ نہ ہو سکا" : "Unable to subscribe",
         "error"
       );
       return;
@@ -264,7 +275,7 @@ export default function HomePage() {
             >
               {lang === "ur" ? "سب" : "All"}
             </button>
-            {CATEGORIES.map((cat) => (
+            {categories.map((cat) => (
               <button
                 key={cat.id}
                 type="button"

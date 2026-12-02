@@ -144,9 +144,9 @@ export default function LoginPage() {
             <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
-                onClick={() => {
-                  loginAsDemo("reader");
-                  router.push("/");
+                onClick={async () => {
+                  const ok = await loginAsDemo("reader");
+                  if (ok) router.push("/");
                 }}
                 className="min-h-11 rounded-[12px] border border-border bg-card px-2 py-1.5 text-sm hover:bg-secondary"
               >
@@ -154,9 +154,9 @@ export default function LoginPage() {
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  loginAsDemo("poet");
-                  router.push("/dashboard");
+                onClick={async () => {
+                  const ok = await loginAsDemo("poet");
+                  if (ok) router.push("/dashboard");
                 }}
                 className="min-h-11 rounded-[12px] border border-border bg-card px-2 py-1.5 text-sm hover:bg-secondary"
               >
@@ -164,9 +164,9 @@ export default function LoginPage() {
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  loginAsDemo("admin");
-                  router.push("/admin");
+                onClick={async () => {
+                  const ok = await loginAsDemo("admin");
+                  if (ok) router.push("/admin");
                 }}
                 className="min-h-11 rounded-[12px] border border-primary/40 bg-primary/10 px-2 py-1.5 text-sm font-medium text-primary hover:bg-primary/20"
               >

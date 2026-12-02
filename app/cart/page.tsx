@@ -2,13 +2,12 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { PLATFORM_SETTINGS } from "@/lib/data/mock";
 import { formatPKR, toUrduDigits } from "@/lib/utils/format";
 import { useQais } from "@/lib/store/qais-store";
 import { QaisEmptyState } from "@/components/layout/state-views";
 
 export default function CartPage() {
-  const { lang, cart, updateCartQty, removeFromCart, showToast } = useQais();
+  const { lang, cart, platformSettings, updateCartQty, removeFromCart, showToast } = useQais();
   const [promo, setPromo] = React.useState("");
   const [discountApplied, setDiscountApplied] = React.useState(false);
 
@@ -16,7 +15,7 @@ export default function CartPage() {
     (sum, item) => sum + item.book.price_pkr * item.quantity,
     0
   );
-  const shipping = cart.length > 0 ? PLATFORM_SETTINGS.shipping_fee_pkr : 0;
+  const shipping = cart.length > 0 ? platformSettings.shipping_fee_pkr : 0;
   const discount = discountApplied ? Math.round(subtotal * 0.1) : 0;
   const total = subtotal + shipping - discount;
 

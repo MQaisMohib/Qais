@@ -3,30 +3,36 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CATEGORIES } from "@/lib/data/mock";
 import { useQais } from "@/lib/store/qais-store";
 import { DiamondDivider } from "@/components/poetry/diamond-divider";
 
 export default function PoetryEditorPage() {
   const router = useRouter();
-  const { lang, user, submitPoem, showToast } = useQais();
+  const { lang, user, categories, submitPoem, showToast } = useQais();
 
   const [title, setTitle] = React.useState("شام کا ایک خط");
-  const [categoryId, setCategoryId] = React.useState("cat-ghazal");
+  const [categoryId, setCategoryId] = React.useState("");
   const [body, setBody] = React.useState(
     `شام ڈھلتی ہے تو یاد آتا ہے\nکوئی خاموش سا مسکراتا ہے\n\nدل کے آنگن میں روشنی سی رہی\nکوئی جگنو دیا جلاتا ہے`
   );
   const [tags, setTags] = React.useState("یاد، شام، محبت");
   const [originalConfirmed, setOriginalConfirmed] = React.useState(true);
+  const [saving, setSaving] = React.useState(false);
 
-  const selectedCategory = CATEGORIES.find((c) => c.id === categoryId);
+  React.useEffect(() => {
+    if (!categoryId && categories.length > 0) {
+      setCategoryId(categories[0].id);
+    }
+  }, [categories, categoryId]);
 
-  function handleSave(status: "draft" | "submitted") {
-    if (!title.trim() || !body.trim()) {
+  const selectedCategory = categories.find((c) => c.id === categoryId);
+
+  async function handleSave(status: "draft" | "submitted") {
+    if (!title.trim() || !body.trim() || !categoryId) {
       showToast(
         lang === "ur"
-          ? "براہ کرم عنوان اور کلام درج کریں"
-          : "Please enter both title and poetry",
+          ? "براہ کرم عنوان، صنف اور کلام درج کریں"
+          : "Please enter title, category, and poetry",
         "error"
       );
       return;
@@ -40,21 +46,19 @@ export default function PoetryEditorPage() {
       );
       return;
     }
-    submitPoem({
-      author_id: user?.id ?? "poet-mehr",
-      category_id: categoryId,
+    setSaving(true);
+    const ok = await submitPoem({
       title: title.trim(),
-      excerpt: body.split("\n\n")[0] ?? body.slice(0, 120),
+      categoryId,
       body: body.trim(),
       tags: tags
         .split(/[،,]/)
         .map((t) => t.trim())
         .filter(Boolean),
-      reading_minutes: Math.max(1, Math.ceil(body.split("\n").length / 4)),
       status,
-      is_featured: false,
     });
-    if (status === "submitted") {
+    setSaving(false);
+    if (ok && status === "submitted") {
       router.push("/dashboard");
     }
   }
@@ -116,7 +120,7 @@ export default function PoetryEditorPage() {
               onChange={(e) => setCategoryId(e.target.value)}
               className="font-poetry min-h-11 w-full rounded-[16px] border border-border bg-background px-4 py-2 text-base"
             >
-              {CATEGORIES.map((c) => (
+              {categories.map((c) => (
                 <option key={c.id} value={c.id}>
                   {lang === "ur" ? c.name_ur : c.name_en}
                 </option>

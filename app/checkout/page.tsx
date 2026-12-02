@@ -2,14 +2,13 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { PLATFORM_SETTINGS } from "@/lib/data/mock";
 import type { PaymentMethod } from "@/lib/data/types";
 import { formatPKR } from "@/lib/utils/format";
 import { useQais } from "@/lib/store/qais-store";
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { lang, cart, clearCart, showToast } = useQais();
+  const { lang, cart, platformSettings, clearCart, showToast } = useQais();
 
   const [name, setName] = React.useState("مہر فاطمہ");
   const [phone, setPhone] = React.useState("03001234567");
@@ -26,7 +25,7 @@ export default function CheckoutPage() {
     (sum, item) => sum + item.book.price_pkr * item.quantity,
     0
   );
-  const shipping = cart.length > 0 ? PLATFORM_SETTINGS.shipping_fee_pkr : 0;
+  const shipping = cart.length > 0 ? platformSettings.shipping_fee_pkr : 0;
   const total = subtotal + shipping;
 
   const paymentOptions: {

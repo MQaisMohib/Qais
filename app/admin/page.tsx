@@ -3,17 +3,14 @@
 import * as React from "react";
 import {
   MOCK_AUDIT_LOG,
-  PLATFORM_SETTINGS,
-  PROFILES,
-  getProfileById,
 } from "@/lib/data/mock";
 import { formatPKR, toUrduDigits } from "@/lib/utils/format";
 import { useQais } from "@/lib/store/qais-store";
 
 export default function AdminPage() {
-  const { lang, poems, books, approvePoem, approveBook, showToast } = useQais();
+  const { lang, poems, books, profiles, platformSettings, approvePoem, approveBook, showToast } = useQais();
   const [commissionRate, setCommissionRate] = React.useState(
-    PLATFORM_SETTINGS.commission_percent
+    platformSettings.commission_percent
   );
 
   const pendingPoems = poems.filter((p) => p.status === "submitted");
@@ -162,7 +159,7 @@ export default function AdminPage() {
             ) : null}
 
             {pendingPoems.map((p) => {
-              const author = getProfileById(p.author_id);
+              const author = profiles.find((pr) => pr.id === p.author_id);
               return (
                 <div
                   key={p.id}
@@ -290,11 +287,11 @@ export default function AdminPage() {
           >
             <h2 className="font-poetry mb-4 text-2xl text-foreground">
               {lang === "ur"
-                ? `صارفین (${toUrduDigits(PROFILES.length)})`
-                : `Users (${PROFILES.length})`}
+                ? `صارفین (${toUrduDigits(profiles.length)})`
+                : `Users (${profiles.length})`}
             </h2>
             <div className="space-y-2 text-sm">
-              {PROFILES.map((u) => (
+              {profiles.map((u) => (
                 <div
                   key={u.id}
                   className="flex items-center justify-between border-b border-border py-2"

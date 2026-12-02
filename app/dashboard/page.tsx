@@ -2,12 +2,11 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { PLATFORM_SETTINGS } from "@/lib/data/mock";
 import { calculateCommission, formatPKR, toUrduDigits } from "@/lib/utils/format";
 import { useQais } from "@/lib/store/qais-store";
 
 export default function PoetDashboardPage() {
-  const { lang, user, poems, logout, showToast } = useQais();
+  const { lang, user, poems, platformSettings, logout, showToast } = useQais();
   const [withdrawOpen, setWithdrawOpen] = React.useState(false);
   const [withdrawAccount, setWithdrawAccount] = React.useState("");
   const [withdrawAmount, setWithdrawAmount] = React.useState("5000");
@@ -15,7 +14,7 @@ export default function PoetDashboardPage() {
   const grossSales = 12000;
   const { commission, poetEarning } = calculateCommission(
     grossSales,
-    PLATFORM_SETTINGS.commission_percent
+    platformSettings.commission_percent
   );
 
   const weeklyBars = [
@@ -188,8 +187,8 @@ export default function PoetDashboardPage() {
               </p>
               <p>
                 {lang === "ur"
-                  ? `پلیٹ فارم کمیشن (${PLATFORM_SETTINGS.commission_percent}%):`
-                  : `Platform commission (${PLATFORM_SETTINGS.commission_percent}%):`}{" "}
+                  ? `پلیٹ فارم کمیشن (${platformSettings.commission_percent}%):`
+                  : `Platform commission (${platformSettings.commission_percent}%):`}{" "}
                 <strong>{formatPKR(commission)}</strong>
               </p>
               <p className="text-primary">

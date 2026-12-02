@@ -3,13 +3,12 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { PLATFORM_SETTINGS } from "@/lib/data/mock";
 import { calculateCommission, formatPKR } from "@/lib/utils/format";
 import { useQais } from "@/lib/store/qais-store";
 
 export default function SellBookPage() {
   const router = useRouter();
-  const { lang, showToast } = useQais();
+  const { lang, platformSettings, showToast } = useQais();
 
   const [title, setTitle] = React.useState("موسمِ دل");
   const [description, setDescription] = React.useState(
@@ -25,7 +24,7 @@ export default function SellBookPage() {
 
   const { commission, poetEarning } = calculateCommission(
     Number(price) || 0,
-    PLATFORM_SETTINGS.commission_percent
+    platformSettings.commission_percent
   );
 
   function handleSubmit(e: React.FormEvent) {
@@ -210,8 +209,8 @@ export default function SellBookPage() {
           </h2>
           <p className="mt-2 text-sm text-muted-foreground">
             {lang === "ur"
-              ? `قیس پلیٹ فارم پر موجودہ کمیشن ${PLATFORM_SETTINGS.commission_percent}% ہے۔`
-              : `Current Qais platform commission is ${PLATFORM_SETTINGS.commission_percent}%.`}
+              ? `قیس پلیٹ فارم پر موجودہ کمیشن ${platformSettings.commission_percent}% ہے۔`
+              : `Current Qais platform commission is ${platformSettings.commission_percent}%.`}
           </p>
 
           <div className="mt-6 space-y-3 border-t border-border pt-4 text-base">
@@ -224,8 +223,8 @@ export default function SellBookPage() {
             <div className="flex justify-between">
               <span className="text-muted-foreground">
                 {lang === "ur"
-                  ? `کمیشن (${PLATFORM_SETTINGS.commission_percent}%)`
-                  : `Commission (${PLATFORM_SETTINGS.commission_percent}%)`}
+                  ? `کمیشن (${platformSettings.commission_percent}%)`
+                  : `Commission (${platformSettings.commission_percent}%)`}
               </span>
               <strong>{formatPKR(commission)}</strong>
             </div>

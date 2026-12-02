@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import type { Book } from "@/lib/data/types";
-import { getProfileById } from "@/lib/data/mock";
 import { formatPKR } from "@/lib/utils/format";
 import { useQais } from "@/lib/store/qais-store";
 import { BookCover } from "./book-cover";
@@ -14,8 +13,8 @@ export function BookCard({
   book: Book;
   variant?: "vertical" | "horizontal";
 }) {
-  const { lang } = useQais();
-  const seller = getProfileById(book.seller_id);
+  const { lang, profiles } = useQais();
+  const seller = profiles.find((p) => p.id === book.seller_id);
   const authorName =
     lang === "ur"
       ? seller?.full_name ?? "سلمان قیس"

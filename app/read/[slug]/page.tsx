@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Bookmark, Heart, Share2 } from "lucide-react";
-import { POEM_COMMENTS, getCategoryById, getProfileById } from "@/lib/data/mock";
+import { POEM_COMMENTS } from "@/lib/data/mock";
 import { toUrduDigits } from "@/lib/utils/format";
 import { useQais } from "@/lib/store/qais-store";
 import { useTheme } from "@/components/theme-provider";
@@ -17,6 +17,8 @@ export default function ReadPoemPage() {
     lang,
     poems,
     books,
+    profiles,
+    categories,
     likedPoemIds,
     toggleLikePoem,
     savedPoemIds,
@@ -48,8 +50,8 @@ export default function ReadPoemPage() {
     );
   }
 
-  const author = getProfileById(poem.author_id);
-  const category = getCategoryById(poem.category_id);
+  const author = profiles.find((p) => p.id === poem.author_id);
+  const category = categories.find((c) => c.id === poem.category_id);
   const relatedBook = poem.book_id
     ? books.find((b) => b.id === poem.book_id)
     : undefined;
@@ -205,7 +207,7 @@ export default function ReadPoemPage() {
           }`}
         >
           <Heart className={`size-5 ${isLiked ? "fill-primary" : ""}`} />
-          <span>{poem.likes_count + (isLiked ? 1 : 0)}</span>
+          <span>{poem.likes_count}</span>
         </button>
 
         <button
