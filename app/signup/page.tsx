@@ -3,22 +3,92 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { z } from "zod";
 import type { UserRole } from "@/lib/data/types";
+import { createClient } from "@/lib/supabase/client";
 import { useQais } from "@/lib/store/qais-store";
+
+const signupSchema = z.object({
+  fullName: z.string().min(2),
+  email: z.string().email(),
+  password: z.string().min(8),
+  role: z.enum(["reader", "poet"]),
+});
 
 export default function SignupPage() {
   const router = useRouter();
-  const { lang, loginWithEmail } = useQais();
-  const [role, setRole] = React.useState<UserRole>("poet");
+  const { lang, showToast } = useQais();
+  const [role, setRole] = React.useState<"reader" | "poet">("poet");
   const [name, setName] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
+  const [submitting, setSubmitting] = React.useState(false);
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!name.trim() || !email.trim()) return;
-    loginWithEmail(email, name, role);
-    router.push(role === "poet" ? "/dashboard" : "/");
+    const parsed = signupSchema.safeParse({
+      fullName: name.trim(),
+      email: email.trim(),
+      password,
+      role,
+    });
+
+    if (!parsed.success) {
+      showToast(
+        lang === "ur"
+          ? "براہ کرم نام، درست ای میل اور کم از کم ۸ حروف کا پاس ورڈ درج کریں"
+          : "Please enter a valid name, email, and 8+ character password",
+        "error"
+      );
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase.auth.signUp({
+        email: parsed.data.email,
+        password: parsed.data.password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
+          data: {
+            full_name: parsed.data.fullName,
+            role: parsed.data.role as UserRole,
+          },
+        },
+      });
+
+      if (error) {
+        showToast(error.message, "error");
+        return;
+      }
+
+      if (data.session) {
+        showToast(
+          lang === "ur" ? "اکاؤنٹ بن گیا! خوش آمدید" : "Account created!",
+          "success"
+        );
+        router.push(role === "poet" ? "/dashboard" : "/");
+        router.refresh();
+      } else {
+        showToast(
+          lang === "ur"
+            ? "تصدیقی لنک آپ کے ای میل پر بھیج دیا گیا ہے"
+            : "Check your email for the confirmation link",
+          "success"
+        );
+        router.push("/login");
+      }
+    } catch {
+      showToast(
+        lang === "ur"
+          ? "اکاؤنٹ بنانے میں مسئلہ پیش آیا"
+          : "Unable to create account right now",
+        "error"
+      );
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -104,7 +174,7 @@ export default function SignupPage() {
 
             <label className="block space-y-1 text-sm">
               <span className="text-muted-foreground">
-                {lang === "ur" ? "پاس ورڈ" : "Password"}
+                {lang === "ur" ? "پاس ورڈ (کم از کم ۸ حروف)" : "Password (8+ chars)"}
               </span>
               <input
                 type="password"
@@ -119,9 +189,14 @@ export default function SignupPage() {
 
             <button
               type="submit"
-              className="font-poetry min-h-12 w-full rounded-[16px] bg-primary px-6 py-3 text-lg text-primary-foreground hover:opacity-90"
+              disabled={submitting}
+              className="font-poetry min-h-12 w-full rounded-[16px] bg-primary px-6 py-3 text-lg text-primary-foreground hover:opacity-90 disabled:opacity-60"
             >
-              {role === "poet"
+              {submitting
+                ? lang === "ur"
+                  ? "اکاؤنٹ بن رہا ہے..."
+                  : "Creating account..."
+                : role === "poet"
                 ? lang === "ur"
                   ? "شاعر اکاؤنٹ بنائیں"
                   : "Create Poet account"

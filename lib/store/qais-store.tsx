@@ -3,6 +3,7 @@
 import * as React from "react";
 import type { Book, Poem, Profile, UserRole } from "@/lib/data/types";
 import { BOOKS, POEMS, PROFILES } from "@/lib/data/mock";
+import { createClient } from "@/lib/supabase/client";
 
 export type Lang = "ur" | "en";
 
@@ -74,6 +75,54 @@ export function QaisProvider({ children }: { children: React.ReactNode }) {
       document.documentElement.lang = savedLang;
       document.documentElement.dir = savedLang === "ur" ? "rtl" : "ltr";
     }
+
+    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+      return;
+    }
+
+    const supabase = createClient();
+
+    async function loadProfile(userId: string) {
+      const { data } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", userId)
+        .single();
+      if (data) {
+        setUser({
+          id: data.id,
+          username: data.username,
+          full_name: data.full_name,
+          full_name_en: data.full_name_en ?? data.full_name,
+          role: data.role as UserRole,
+          bio: data.bio ?? "",
+          bio_en: data.bio_en ?? "",
+          city: data.city ?? "",
+          city_en: data.city ?? "",
+          followers_count: 0,
+          poems_count: 0,
+          books_count: 0,
+          is_founder: data.is_founder,
+          avatar_url: data.avatar_url,
+        });
+      }
+    }
+
+    supabase.auth.getUser().then(({ data: { user: authUser } }) => {
+      if (authUser) loadProfile(authUser.id);
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session?.user) {
+        loadProfile(session.user.id);
+      } else {
+        setUser(null);
+      }
+    });
+
+    return () => subscription.unsubscribe();
   }, []);
 
   const showToast = React.useCallback(
@@ -148,7 +197,11 @@ export function QaisProvider({ children }: { children: React.ReactNode }) {
     [lang, showToast]
   );
 
-  const logout = React.useCallback(() => {
+  const logout = React.useCallback(async () => {
+    if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+      const supabase = createClient();
+      await supabase.auth.signOut();
+    }
     setUser(null);
     showToast(lang === "ur" ? "آپ لاگ آؤٹ ہو گئے ہیں" : "Signed out");
   }, [lang, showToast]);

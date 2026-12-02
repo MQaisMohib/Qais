@@ -3,19 +3,77 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { z } from "zod";
+import { createClient } from "@/lib/supabase/client";
 import { useQais } from "@/lib/store/qais-store";
+
+const loginSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(6),
+});
 
 export default function LoginPage() {
   const router = useRouter();
-  const { lang, loginAsDemo, loginWithEmail } = useQais();
+  const { lang, loginAsDemo, showToast } = useQais();
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
+  const [submitting, setSubmitting] = React.useState(false);
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!email.trim()) return;
-    loginWithEmail(email, undefined, "poet");
-    router.push("/dashboard");
+    const parsed = loginSchema.safeParse({ email, password });
+    if (!parsed.success) {
+      showToast(
+        lang === "ur"
+          ? "براہ کرم درست ای میل اور پاس ورڈ درج کریں"
+          : "Please enter a valid email and password",
+        "error"
+      );
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: parsed.data.email,
+        password: parsed.data.password,
+      });
+
+      if (error) {
+        showToast(error.message, "error");
+        return;
+      }
+
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", data.user.id)
+        .single();
+
+      showToast(
+        lang === "ur" ? "خوش آمدید!" : "Welcome back!",
+        "success"
+      );
+
+      if (profile?.role === "admin") {
+        router.push("/admin");
+      } else if (profile?.role === "poet") {
+        router.push("/dashboard");
+      } else {
+        router.push("/");
+      }
+      router.refresh();
+    } catch {
+      showToast(
+        lang === "ur"
+          ? "لاگ ان میں مسئلہ پیش آیا۔ براہ کرم دوبارہ کوشش کریں۔"
+          : "Unable to sign in right now.",
+        "error"
+      );
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -63,9 +121,16 @@ export default function LoginPage() {
 
             <button
               type="submit"
-              className="font-poetry min-h-12 w-full rounded-[16px] bg-primary px-6 py-3 text-lg text-primary-foreground hover:opacity-90"
+              disabled={submitting}
+              className="font-poetry min-h-12 w-full rounded-[16px] bg-primary px-6 py-3 text-lg text-primary-foreground hover:opacity-90 disabled:opacity-60"
             >
-              {lang === "ur" ? "داخل ہوں" : "Sign in"}
+              {submitting
+                ? lang === "ur"
+                  ? "داخل ہو رہے ہیں..."
+                  : "Signing in..."
+                : lang === "ur"
+                ? "داخل ہوں"
+                : "Sign in"}
             </button>
           </form>
 
@@ -73,8 +138,8 @@ export default function LoginPage() {
           <div className="mt-6 rounded-[16px] border border-border bg-secondary/50 p-4">
             <p className="mb-3 text-xs font-medium text-muted-foreground">
               {lang === "ur"
-                ? "ٹیسٹنگ کے لیے ڈیمو اکاؤنٹس (ایک کلک میں داخل ہوں):"
-                : "Demo accounts for testing (one-click sign in):"}
+                ? "ٹیسٹنگ کے لیے ڈیمو اکاؤنٹس (UI پیش نظارہ):"
+                : "Demo accounts for UI preview:"}
             </p>
             <div className="grid grid-cols-3 gap-2">
               <button
