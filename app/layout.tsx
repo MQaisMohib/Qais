@@ -6,6 +6,10 @@ import {
   Noto_Nastaliq_Urdu,
 } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
+import { QaisProvider } from "@/lib/store/qais-store";
+import { SiteHeader } from "@/components/layout/site-header";
+import { SiteFooter } from "@/components/layout/site-footer";
+import { ToastBanner } from "@/components/ui/toast-banner";
 import "./globals.css";
 
 const notoNastaliqUrdu = Noto_Nastaliq_Urdu({
@@ -44,7 +48,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${notoNastaliqUrdu.variable} ${notoNaskhArabic.variable} ${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          <QaisProvider>
+            <SiteHeader />
+            <div className="flex-1">{children}</div>
+            <SiteFooter />
+            <ToastBanner />
+          </QaisProvider>
+        </ThemeProvider>
       </body>
     </html>
   );
