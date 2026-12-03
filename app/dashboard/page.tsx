@@ -2,29 +2,58 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { calculateCommission, formatPKR, toUrduDigits } from "@/lib/utils/format";
+import type { Payout } from "@/lib/data/types";
+import { formatPKR, toUrduDigits } from "@/lib/utils/format";
 import { useQais } from "@/lib/store/qais-store";
+
+interface EarningsState {
+  grossSales: number;
+  commissionAmount: number;
+  totalEarning: number;
+  availableBalance: number;
+  booksSold: number;
+  commissionPercent: number;
+  minPayoutPkr: number;
+  payouts: Payout[];
+}
 
 export default function PoetDashboardPage() {
   const { lang, user, poems, platformSettings, logout, showToast } = useQais();
   const [withdrawOpen, setWithdrawOpen] = React.useState(false);
   const [withdrawAccount, setWithdrawAccount] = React.useState("");
-  const [withdrawAmount, setWithdrawAmount] = React.useState("5000");
+  const [withdrawAmount, setWithdrawAmount] = React.useState("1000");
+  const [submitting, setSubmitting] = React.useState(false);
+  const [earnings, setEarnings] = React.useState<EarningsState>({
+    grossSales: 0,
+    commissionAmount: 0,
+    totalEarning: 0,
+    availableBalance: 0,
+    booksSold: 0,
+    commissionPercent: platformSettings.commission_percent,
+    minPayoutPkr: platformSettings.min_payout_pkr,
+    payouts: [],
+  });
 
-  const grossSales = 12000;
-  const { commission, poetEarning } = calculateCommission(
-    grossSales,
-    platformSettings.commission_percent
+  const loadEarnings = React.useCallback(async () => {
+    const res = await fetch("/api/poet/earnings");
+    if (res.ok) {
+      const data = await res.json();
+      setEarnings(data);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    loadEarnings();
+  }, [loadEarnings]);
+
+  const myPoems = React.useMemo(
+    () => (user ? poems.filter((p) => p.author_id === user.id) : []),
+    [poems, user]
   );
 
-  const weeklyBars = [
-    { label: lang === "ur" ? "ہفتہ ۱" : "Week 1", val: 1200, pct: 30 },
-    { label: lang === "ur" ? "ہفتہ ۲" : "Week 2", val: 2400, pct: 50 },
-    { label: lang === "ur" ? "ہفتہ ۳" : "Week 3", val: 3600, pct: 75 },
-    { label: lang === "ur" ? "ہفتہ ۴" : "Week 4", val: 4800, pct: 100 },
-  ];
+  const totalLikes = myPoems.reduce((sum, p) => sum + p.likes_count, 0);
 
-  function handleWithdraw(e: React.FormEvent) {
+  async function handleWithdraw(e: React.FormEvent) {
     e.preventDefault();
     if (!withdrawAccount.trim()) {
       showToast(
@@ -35,14 +64,33 @@ export default function PoetDashboardPage() {
       );
       return;
     }
-    setWithdrawOpen(false);
-    setWithdrawAccount("");
-    showToast(
-      lang === "ur"
-        ? "رقم منتقلی کی درخواست موصول ہو گئی (۲–۳ کاروباری دن)"
-        : "Withdrawal request submitted (2–3 business days)",
-      "success"
-    );
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/poet/payouts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          amountPkr: Number(withdrawAmount),
+          accountDetails: withdrawAccount.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(data.error ?? "Unable to submit payout request", "error");
+        return;
+      }
+      setWithdrawOpen(false);
+      setWithdrawAccount("");
+      await loadEarnings();
+      showToast(
+        lang === "ur"
+          ? "رقم منتقلی کی درخواست موصول ہو گئی (۲–۳ کاروباری دن)"
+          : "Withdrawal request submitted (2–3 business days)",
+        "success"
+      );
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -51,8 +99,8 @@ export default function PoetDashboardPage() {
         <div>
           <h1 className="font-poetry text-4xl text-foreground">
             {lang === "ur"
-              ? `خوش آمدید، ${user?.full_name ?? "مہر"}`
-              : `Welcome, ${user?.full_name_en ?? "Mehr"}`}
+              ? `خوش آمدید، ${user?.full_name ?? "شاعر"}`
+              : `Welcome, ${user?.full_name_en ?? "Poet"}`}
           </h1>
           <p className="font-poetry mt-1 text-base text-muted-foreground">
             {lang === "ur"
@@ -78,7 +126,6 @@ export default function PoetDashboardPage() {
       </header>
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-4">
-        {/* Sidebar */}
         <aside className="space-y-2 rounded-[24px] border border-border bg-card p-5 lg:col-span-1">
           <Link
             href="/dashboard"
@@ -99,7 +146,7 @@ export default function PoetDashboardPage() {
             {lang === "ur" ? "میری کتابیں" : "My books"}
           </Link>
           <Link
-            href={`/poet/${user?.username ?? "mehr-fatima"}`}
+            href={`/poet/${user?.username ?? "salman-qais"}`}
             className="font-poetry block rounded-[12px] px-4 py-2.5 text-base text-muted-foreground hover:bg-secondary hover:text-foreground"
           >
             {lang === "ur" ? "میرا صفحہ" : "Public profile"}
@@ -115,16 +162,14 @@ export default function PoetDashboardPage() {
           ) : null}
         </aside>
 
-        {/* Main Content */}
         <div className="space-y-6 lg:col-span-3">
-          {/* 3 KPI Cards */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="rounded-[24px] border border-border bg-card p-6">
               <p className="font-poetry text-sm text-muted-foreground">
                 {lang === "ur" ? "دستیاب رقم" : "Available balance"}
               </p>
               <p className="mt-2 text-2xl font-bold text-primary">
-                {formatPKR(poetEarning)}
+                {formatPKR(earnings.availableBalance)}
               </p>
             </div>
             <div className="rounded-[24px] border border-border bg-card p-6">
@@ -132,7 +177,9 @@ export default function PoetDashboardPage() {
                 {lang === "ur" ? "کتابیں فروخت ہوئیں" : "Books sold"}
               </p>
               <p className="mt-2 text-2xl font-bold text-foreground">
-                {lang === "ur" ? toUrduDigits(10) : 10}
+                {lang === "ur"
+                  ? toUrduDigits(earnings.booksSold)
+                  : earnings.booksSold}
               </p>
             </div>
             <div className="rounded-[24px] border border-border bg-card p-6">
@@ -140,42 +187,11 @@ export default function PoetDashboardPage() {
                 {lang === "ur" ? "کلام پر پسندیدگی" : "Total likes"}
               </p>
               <p className="mt-2 text-2xl font-bold text-foreground">
-                {lang === "ur" ? toUrduDigits(1284) : "1,284"}
+                {lang === "ur" ? toUrduDigits(totalLikes) : totalLikes}
               </p>
             </div>
           </div>
 
-          {/* Sales Chart */}
-          <section className="rounded-[24px] border border-border bg-card p-6">
-            <h2 className="font-poetry text-2xl text-foreground">
-              {lang === "ur" ? "آپ کی کتابوں کی فروخت" : "Your book sales"}
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              {lang === "ur"
-                ? "گزشتہ ۴ ہفتے · پاکستانی روپے"
-                : "Last 4 weeks · PKR"}
-            </p>
-            <div className="mt-6 grid grid-cols-4 items-end gap-4 pt-4">
-              {weeklyBars.map((b, idx) => (
-                <div key={b.label} className="flex flex-col items-center gap-2">
-                  <span className="text-xs text-muted-foreground">
-                    {formatPKR(b.val)}
-                  </span>
-                  <div
-                    style={{ height: `${Math.max(32, b.pct * 1.1)}px` }}
-                    className={`w-full rounded-[10px] ${
-                      idx === 3 ? "bg-primary" : "bg-primary/35"
-                    }`}
-                  />
-                  <span className="text-xs text-muted-foreground">
-                    {b.label}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {/* Earnings & Withdrawal */}
           <section className="rounded-[24px] border border-border bg-card p-6">
             <h2 className="font-poetry mb-4 text-2xl text-foreground">
               {lang === "ur" ? "آمدنی اور رقم کی منتقلی" : "Earnings & payout"}
@@ -183,22 +199,26 @@ export default function PoetDashboardPage() {
             <div className="space-y-2 text-base">
               <p>
                 {lang === "ur" ? "کل فروخت:" : "Gross sales:"}{" "}
-                <strong>{formatPKR(grossSales)}</strong>
+                <strong>{formatPKR(earnings.grossSales)}</strong>
               </p>
               <p>
                 {lang === "ur"
-                  ? `پلیٹ فارم کمیشن (${platformSettings.commission_percent}%):`
-                  : `Platform commission (${platformSettings.commission_percent}%):`}{" "}
-                <strong>{formatPKR(commission)}</strong>
+                  ? `پلیٹ فارم کمیشن (${earnings.commissionPercent}%):`
+                  : `Platform commission (${earnings.commissionPercent}%):`}{" "}
+                <strong>{formatPKR(earnings.commissionAmount)}</strong>
               </p>
               <p className="text-primary">
-                {lang === "ur" ? "آپ کا حصہ:" : "Your share:"}{" "}
-                <strong>{formatPKR(poetEarning)}</strong>
+                {lang === "ur" ? "آپ کا کل حصہ:" : "Total earned:"}{" "}
+                <strong>{formatPKR(earnings.totalEarning)}</strong>
               </p>
               <p className="text-xs text-muted-foreground">
                 {lang === "ur"
-                  ? "کم از کم منتقلی: Rs. 1,000 · ۲–۳ کاروباری دن"
-                  : "Minimum payout: Rs. 1,000 · 2–3 business days"}
+                  ? `کم از کم منتقلی: ${formatPKR(
+                      earnings.minPayoutPkr
+                    )} · ۲–۳ کاروباری دن`
+                  : `Minimum payout: ${formatPKR(
+                      earnings.minPayoutPkr
+                    )} · 2–3 business days`}
               </p>
             </div>
             <button
@@ -210,44 +230,40 @@ export default function PoetDashboardPage() {
             </button>
           </section>
 
-          {/* Recent Poems */}
           <section className="rounded-[24px] border border-border bg-card p-6">
             <h2 className="font-poetry mb-4 text-2xl text-foreground">
               {lang === "ur" ? "آپ کا حالیہ کلام" : "Your recent poetry"}
             </h2>
             <div className="divide-y divide-border">
-              {poems.slice(0, 4).map((p) => (
-                <div
-                  key={p.id}
-                  className="flex items-center justify-between gap-4 py-3"
-                >
-                  <Link
-                    href={`/read/${p.slug}`}
-                    className="font-poetry text-lg text-foreground hover:text-primary"
+              {myPoems.length === 0 ? (
+                <p className="py-4 text-sm text-muted-foreground">
+                  {lang === "ur"
+                    ? "ابھی تک کوئی کلام موجود نہیں۔"
+                    : "No poems yet."}
+                </p>
+              ) : (
+                myPoems.slice(0, 6).map((p) => (
+                  <div
+                    key={p.id}
+                    className="flex items-center justify-between gap-4 py-3"
                   >
-                    {p.title}
-                  </Link>
-                  <span className="rounded-full bg-secondary px-3 py-1 text-xs text-muted-foreground">
-                    {p.status === "published"
-                      ? lang === "ur"
-                        ? "شائع شدہ"
-                        : "Published"
-                      : p.status === "submitted"
-                      ? lang === "ur"
-                        ? "زیرِ جائزہ"
-                        : "In review"
-                      : lang === "ur"
-                      ? "مسودہ"
-                      : "Draft"}
-                  </span>
-                </div>
-              ))}
+                    <Link
+                      href={`/read/${p.slug}`}
+                      className="font-poetry text-lg text-foreground hover:text-primary"
+                    >
+                      {p.title}
+                    </Link>
+                    <span className="rounded-full bg-secondary px-3 py-1 text-xs text-muted-foreground">
+                      {p.status}
+                    </span>
+                  </div>
+                ))
+              )}
             </div>
           </section>
         </div>
       </div>
 
-      {/* Withdraw Overlay Modal */}
       {withdrawOpen ? (
         <div
           role="dialog"
@@ -267,8 +283,7 @@ export default function PoetDashboardPage() {
               </span>
               <input
                 type="number"
-                min={1000}
-                max={poetEarning}
+                min={earnings.minPayoutPkr}
                 value={withdrawAmount}
                 onChange={(e) => setWithdrawAmount(e.target.value)}
                 className="min-h-11 w-full rounded-[16px] border border-border bg-background px-4 py-2 text-base"
@@ -291,9 +306,16 @@ export default function PoetDashboardPage() {
             <div className="flex gap-3 pt-2">
               <button
                 type="submit"
-                className="font-poetry min-h-11 flex-1 rounded-[16px] bg-primary px-4 py-2 text-base text-primary-foreground"
+                disabled={submitting}
+                className="font-poetry min-h-11 flex-1 rounded-[16px] bg-primary px-4 py-2 text-base text-primary-foreground disabled:opacity-60"
               >
-                {lang === "ur" ? "درخواست بھیجیں" : "Submit"}
+                {submitting
+                  ? lang === "ur"
+                    ? "بھیجا جا رہا ہے..."
+                    : "Sending..."
+                  : lang === "ur"
+                  ? "درخواست بھیجیں"
+                  : "Submit"}
               </button>
               <button
                 type="button"
