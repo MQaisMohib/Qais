@@ -1,11 +1,15 @@
 "use client";
 
+import * as React from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Check } from "lucide-react";
 import { useQais } from "@/lib/store/qais-store";
 
-export default function CheckoutSuccessPage() {
+function SuccessContent() {
   const { lang } = useQais();
+  const params = useSearchParams();
+  const orderNumber = params.get("order") ?? "QS-2026-0142";
 
   return (
     <main className="mx-auto max-w-2xl px-5 py-12 text-center">
@@ -34,7 +38,7 @@ export default function CheckoutSuccessPage() {
         <div className="my-2 space-y-1 text-sm text-foreground">
           <p>
             {lang === "ur" ? "آرڈر نمبر:" : "Order number:"}{" "}
-            <span className="font-mono font-semibold">QS-2026-0142</span>
+            <span className="font-mono font-semibold">{orderNumber}</span>
           </p>
           <p className="text-muted-foreground">
             {lang === "ur"
@@ -44,10 +48,10 @@ export default function CheckoutSuccessPage() {
         </div>
 
         <Link
-          href="/"
+          href="/orders"
           className="font-poetry mt-2 inline-flex min-h-12 w-full items-center justify-center rounded-[16px] bg-primary px-6 py-3 text-base text-primary-foreground hover:opacity-90"
         >
-          {lang === "ur" ? "مطالعہ جاری رکھیے" : "Continue reading"}
+          {lang === "ur" ? "میرے آرڈرز دیکھیں" : "View my orders"}
         </Link>
         <Link
           href="/market"
@@ -57,5 +61,13 @@ export default function CheckoutSuccessPage() {
         </Link>
       </div>
     </main>
+  );
+}
+
+export default function CheckoutSuccessPage() {
+  return (
+    <React.Suspense fallback={null}>
+      <SuccessContent />
+    </React.Suspense>
   );
 }

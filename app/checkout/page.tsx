@@ -5,21 +5,23 @@ import { useRouter } from "next/navigation";
 import type { PaymentMethod } from "@/lib/data/types";
 import { formatPKR } from "@/lib/utils/format";
 import { useQais } from "@/lib/store/qais-store";
+import { QaisEmptyState } from "@/components/layout/state-views";
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { lang, cart, platformSettings, clearCart, showToast } = useQais();
+  const { lang, user, cart, platformSettings, clearCart, showToast } = useQais();
 
-  const [name, setName] = React.useState("مہر فاطمہ");
-  const [phone, setPhone] = React.useState("03001234567");
-  const [email, setEmail] = React.useState("mehr@example.com");
-  const [address, setAddress] = React.useState("گھر ۲۲، گلی ۵، گلبرگ");
+  const [name, setName] = React.useState(user?.full_name ?? "");
+  const [phone, setPhone] = React.useState("");
+  const [email, setEmail] = React.useState("");
+  const [address, setAddress] = React.useState("");
   const [city, setCity] = React.useState("لاہور");
   const [postal, setPostal] = React.useState("54660");
   const [paymentMethod, setPaymentMethod] =
     React.useState<PaymentMethod>("cod");
   const [txId, setTxId] = React.useState("");
-  const [proofFile, setProofFile] = React.useState<string>("");
+  const [proofFile, setProofFile] = React.useState<File | null>(null);
+  const [submitting, setSubmitting] = React.useState(false);
 
   const subtotal = cart.reduce(
     (sum, item) => sum + item.book.price_pkr * item.quantity,
@@ -60,9 +62,11 @@ export default function CheckoutPage() {
     },
   ];
 
-  function handleConfirm(e: React.FormEvent) {
+  async function handleConfirm(e: React.FormEvent) {
     e.preventDefault();
-    if (!name.trim() || !phone.trim() || !address.trim()) {
+    if (cart.length === 0) return;
+
+    if (!name.trim() || !phone.trim() || !email.trim() || !address.trim()) {
       showToast(
         lang === "ur"
           ? "براہ کرم ترسیل کی تمام معلومات درج کریں"
@@ -71,6 +75,7 @@ export default function CheckoutPage() {
       );
       return;
     }
+
     if (paymentMethod !== "cod" && !txId.trim()) {
       showToast(
         lang === "ur"
@@ -80,8 +85,77 @@ export default function CheckoutPage() {
       );
       return;
     }
-    clearCart();
-    router.push("/checkout/success");
+
+    setSubmitting(true);
+    try {
+      let proofPath: string | undefined;
+
+      if (paymentMethod !== "cod" && proofFile) {
+        const fd = new FormData();
+        fd.append("file", proofFile);
+        const upRes = await fetch("/api/uploads/payment-proof", {
+          method: "POST",
+          body: fd,
+        });
+        if (!upRes.ok) {
+          const err = await upRes.json().catch(() => ({}));
+          showToast(err.error ?? "Failed to upload payment proof", "error");
+          return;
+        }
+        const upData = await upRes.json();
+        proofPath = upData.path;
+      }
+
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          buyerName: name.trim(),
+          buyerEmail: email.trim(),
+          buyerPhone: phone.trim(),
+          shippingAddress: address.trim(),
+          city: city.trim(),
+          postalCode: postal.trim(),
+          paymentMethod,
+          transactionId: txId.trim() || undefined,
+          proofPath,
+          items: cart.map((i) => ({
+            bookId: i.book.id,
+            quantity: i.quantity,
+          })),
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(data.error ?? "Failed to place order", "error");
+        return;
+      }
+
+      clearCart();
+      router.push(
+        `/checkout/success?order=${encodeURIComponent(data.orderNumber)}`
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  if (cart.length === 0) {
+    return (
+      <main className="mx-auto max-w-[1160px] px-5 py-16">
+        <QaisEmptyState
+          title={lang === "ur" ? "آپ کی ٹوکری خالی ہے" : "Your bag is empty"}
+          description={
+            lang === "ur"
+              ? "آرڈر دینے کے لیے پہلے کتاب گھر سے کوئی کتاب منتخب کریں۔"
+              : "Add a book from the market before checking out."
+          }
+          actionLabel={lang === "ur" ? "کتاب گھر دیکھیں" : "Browse books"}
+          actionHref="/market"
+        />
+      </main>
+    );
   }
 
   return (
@@ -101,7 +175,6 @@ export default function CheckoutPage() {
         onSubmit={handleConfirm}
         className="grid grid-cols-1 items-start gap-8 lg:grid-cols-3"
       >
-        {/* Left: Shipping + Payment */}
         <div className="space-y-8 rounded-[24px] border border-border bg-card p-6 lg:col-span-2">
           <section className="space-y-4">
             <h2 className="font-poetry text-2xl text-foreground">
@@ -114,6 +187,7 @@ export default function CheckoutPage() {
                 </span>
                 <input
                   type="text"
+                  required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   className="min-h-11 w-full rounded-[16px] border border-border bg-background px-4 py-2 text-base"
@@ -125,8 +199,10 @@ export default function CheckoutPage() {
                 </span>
                 <input
                   type="tel"
+                  required
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
+                  placeholder="03001234567"
                   className="min-h-11 w-full rounded-[16px] border border-border bg-background px-4 py-2 text-base"
                 />
               </label>
@@ -138,8 +214,10 @@ export default function CheckoutPage() {
               </span>
               <input
                 type="email"
+                required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                placeholder="reader@example.com"
                 className="min-h-11 w-full rounded-[16px] border border-border bg-background px-4 py-2 text-base"
               />
             </label>
@@ -150,6 +228,7 @@ export default function CheckoutPage() {
               </span>
               <input
                 type="text"
+                required
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 className="min-h-11 w-full rounded-[16px] border border-border bg-background px-4 py-2 text-base"
@@ -163,6 +242,7 @@ export default function CheckoutPage() {
                 </span>
                 <input
                   type="text"
+                  required
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
                   className="min-h-11 w-full rounded-[16px] border border-border bg-background px-4 py-2 text-base"
@@ -174,6 +254,7 @@ export default function CheckoutPage() {
                 </span>
                 <input
                   type="text"
+                  required
                   value={postal}
                   onChange={(e) => setPostal(e.target.value)}
                   className="min-h-11 w-full rounded-[16px] border border-border bg-background px-4 py-2 text-base"
@@ -236,21 +317,20 @@ export default function CheckoutPage() {
                 />
                 <input
                   type="file"
-                  accept="image/*"
-                  onChange={(e) =>
-                    setProofFile(e.target.files?.[0]?.name ?? "")
-                  }
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) => setProofFile(e.target.files?.[0] ?? null)}
                   className="block w-full text-sm text-muted-foreground"
                 />
                 {proofFile ? (
-                  <p className="text-xs text-primary">منسلک: {proofFile}</p>
+                  <p className="text-xs text-primary">
+                    منسلک: {proofFile.name}
+                  </p>
                 ) : null}
               </div>
             ) : null}
           </section>
         </div>
 
-        {/* Right: Order Summary */}
         <aside className="rounded-[24px] border border-border bg-card p-6">
           <h2 className="font-poetry mb-4 text-2xl text-foreground">
             {lang === "ur" ? "آپ کا آرڈر" : "Your order"}
@@ -278,9 +358,16 @@ export default function CheckoutPage() {
 
           <button
             type="submit"
-            className="font-poetry min-h-12 w-full rounded-[16px] bg-primary px-6 py-3 text-base text-primary-foreground hover:opacity-90"
+            disabled={submitting}
+            className="font-poetry min-h-12 w-full rounded-[16px] bg-primary px-6 py-3 text-base text-primary-foreground hover:opacity-90 disabled:opacity-60"
           >
-            {lang === "ur" ? "آرڈر کی تصدیق کریں" : "Confirm order"}
+            {submitting
+              ? lang === "ur"
+                ? "آرڈر محفوظ ہو رہا ہے..."
+                : "Placing order..."
+              : lang === "ur"
+              ? "آرڈر کی تصدیق کریں"
+              : "Confirm order"}
           </button>
         </aside>
       </form>
