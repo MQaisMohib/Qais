@@ -8,7 +8,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { toUrduDigits } from "@/lib/utils/format";
 
 export function SiteHeader() {
-  const { lang, toggleLang, cartCount, user, poems, books } = useQais();
+  const { lang, toggleLang, cartCount, user, logout, poems, books } = useQais();
   const [menuOpen, setMenuOpen] = React.useState(false);
   const [searchOpen, setSearchOpen] = React.useState(false);
   const [query, setQuery] = React.useState("");
@@ -115,12 +115,27 @@ export function SiteHeader() {
             <ThemeToggle />
 
             {user ? (
-              <Link
-                href={user.role === "admin" ? "/admin" : "/dashboard"}
-                className="font-poetry inline-flex min-h-11 items-center rounded-[16px] bg-primary px-5 py-2 text-base text-primary-foreground hover:opacity-90"
-              >
-                {lang === "ur" ? user.full_name : user.full_name_en}
-              </Link>
+              <div className="flex items-center gap-2">
+                <Link
+                  href={
+                    user.role === "admin"
+                      ? "/admin"
+                      : user.role === "poet"
+                      ? "/dashboard"
+                      : "/orders"
+                  }
+                  className="font-poetry inline-flex min-h-11 items-center rounded-[16px] bg-primary px-5 py-2 text-base text-primary-foreground hover:opacity-90"
+                >
+                  {lang === "ur" ? user.full_name : user.full_name_en}
+                </Link>
+                <button
+                  type="button"
+                  onClick={logout}
+                  className="font-poetry min-h-11 rounded-[16px] border border-border px-3 py-2 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground"
+                >
+                  {lang === "ur" ? "باہر نکلیں" : "Sign out"}
+                </button>
+              </div>
             ) : (
               <Link
                 href="/login"
@@ -214,9 +229,17 @@ export function SiteHeader() {
             </Link>
           </nav>
 
-          <div className="mt-auto pt-6">
+          <div className="mt-auto space-y-2 pt-6">
             <Link
-              href={user ? "/dashboard" : "/login"}
+              href={
+                user
+                  ? user.role === "admin"
+                    ? "/admin"
+                    : user.role === "poet"
+                    ? "/dashboard"
+                    : "/orders"
+                  : "/login"
+              }
               onClick={() => setMenuOpen(false)}
               className="font-poetry inline-flex min-h-12 w-full items-center justify-center rounded-[16px] bg-primary px-6 py-3 text-lg text-primary-foreground"
             >
@@ -228,6 +251,18 @@ export function SiteHeader() {
                 ? "داخل ہوں"
                 : "Sign in"}
             </Link>
+            {user ? (
+              <button
+                type="button"
+                onClick={() => {
+                  logout();
+                  setMenuOpen(false);
+                }}
+                className="font-poetry inline-flex min-h-11 w-full items-center justify-center rounded-[16px] border border-border px-6 py-2 text-base text-foreground"
+              >
+                {lang === "ur" ? "باہر نکلیں" : "Sign out"}
+              </button>
+            ) : null}
           </div>
         </div>
       ) : null}
