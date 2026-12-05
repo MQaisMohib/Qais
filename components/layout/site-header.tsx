@@ -42,7 +42,7 @@ export function SiteHeader() {
   const navLinks = [
     { href: "/#poetry", labelUr: "شاعری", labelEn: "Poetry" },
     { href: "/market", labelUr: "کتابیں", labelEn: "Books" },
-    { href: "/poet/salman-qais", labelUr: "شعرا", labelEn: "Poets" },
+    { href: "/poet/muhammad-qais", labelUr: "شعرا", labelEn: "Poets" },
     { href: "/dashboard/write", labelUr: "شائع کریں", labelEn: "Publish" },
   ];
 

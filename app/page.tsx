@@ -108,8 +108,8 @@ export default function HomePage() {
             </h1>
             <p className="font-poetry text-lg text-muted-foreground">
               {lang === "ur"
-                ? "سلمان قیس کا منتخب کلام — کاغذ پر اترے احساس، آپ کے نام۔"
-                : "Selected verse by Salman Qais. Feelings made tangible, on pages to keep."}
+                ? "محمد قیس کا منتخب کلام — کاغذ پر اترے احساس، آپ کے نام۔"
+                : "Selected verse by Muhammad Qais. Feelings made tangible, on pages to keep."}
             </p>
             {activeBook ? (
               <p className="text-base font-medium text-primary">
@@ -140,7 +140,7 @@ export default function HomePage() {
                 aria-label={prevBook.title}
                 className="hidden opacity-85 transition-transform hover:scale-105 sm:block"
               >
-                <BookCover book={prevBook} authorName="سلمان قیس" size="md" />
+                <BookCover book={prevBook} authorName="محمد قیس" size="md" />
               </button>
             ) : null}
 
@@ -149,7 +149,7 @@ export default function HomePage() {
                 href={`/market/${activeBook.slug}`}
                 className="transition-transform duration-200 hover:scale-[1.02]"
               >
-                <BookCover book={activeBook} authorName="سلمان قیس" size="lg" />
+                <BookCover book={activeBook} authorName="محمد قیس" size="lg" />
               </Link>
             ) : null}
 
@@ -162,7 +162,7 @@ export default function HomePage() {
                 aria-label={nextBook.title}
                 className="hidden opacity-85 transition-transform hover:scale-105 sm:block"
               >
-                <BookCover book={nextBook} authorName="سلمان قیس" size="md" />
+                <BookCover book={nextBook} authorName="محمد قیس" size="md" />
               </button>
             ) : null}
           </div>
@@ -237,8 +237,8 @@ export default function HomePage() {
                 className="font-poetry inline-flex min-h-11 items-center text-base text-primary hover:underline"
               >
                 {lang === "ur"
-                  ? "سلمان قیس  ·  مکمل غزل پڑھیے ←"
-                  : "Salman Qais · Read the ghazal →"}
+                  ? "محمد قیس  ·  مکمل غزل پڑھیے ←"
+                  : "Muhammad Qais · Read the ghazal →"}
               </Link>
             </div>
           </div>

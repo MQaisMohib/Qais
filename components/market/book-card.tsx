@@ -17,8 +17,8 @@ export function BookCard({
   const seller = profiles.find((p) => p.id === book.seller_id);
   const authorName =
     lang === "ur"
-      ? seller?.full_name ?? "سلمان قیس"
-      : seller?.full_name_en ?? "Salman Qais";
+      ? seller?.full_name ?? "محمد قیس"
+      : seller?.full_name_en ?? "Muhammad Qais";
 
   if (variant === "horizontal") {
     return (

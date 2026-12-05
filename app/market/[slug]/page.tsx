@@ -33,7 +33,7 @@ export default function BookDetailPage() {
         <div className="flex items-center justify-center rounded-[24px] bg-[#EFE8DC] p-12 dark:bg-card">
           <BookCover
             book={book}
-            authorName={seller?.full_name ?? "سلمان قیس"}
+            authorName={seller?.full_name ?? "محمد قیس"}
             size="lg"
           />
         </div>
@@ -49,12 +49,12 @@ export default function BookDetailPage() {
             {book.title}
           </h1>
           <Link
-            href={`/poet/${seller?.username ?? "salman-qais"}`}
+            href={`/poet/${seller?.username ?? "muhammad-qais"}`}
             className="font-poetry text-base text-primary hover:underline"
           >
             {lang === "ur"
-              ? `${seller?.full_name ?? "سلمان قیس"} · شاعر کا تعارف ←`
-              : `${seller?.full_name_en ?? "Salman Qais"} · Poet profile →`}
+              ? `${seller?.full_name ?? "محمد قیس"} · شاعر کا تعارف ←`
+              : `${seller?.full_name_en ?? "Muhammad Qais"} · Poet profile →`}
           </Link>
 
           <div className="flex items-center gap-2 text-sm text-muted-foreground">

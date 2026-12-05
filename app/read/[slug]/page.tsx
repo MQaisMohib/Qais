@@ -168,14 +168,14 @@ export default function ReadPoemPage() {
           {poem.title}
         </h1>
         <Link
-          href={`/poet/${author?.username ?? "salman-qais"}`}
+          href={`/poet/${author?.username ?? "muhammad-qais"}`}
           className="font-poetry text-base text-muted-foreground hover:text-primary"
         >
           {lang === "ur"
-            ? `${author?.full_name ?? "سلمان قیس"}  ·  ${toUrduDigits(
+            ? `${author?.full_name ?? "محمد قیس"}  ·  ${toUrduDigits(
                 poem.reading_minutes
               )} منٹ کا مطالعہ`
-            : `${author?.full_name_en ?? "Salman Qais"} · ${
+            : `${author?.full_name_en ?? "Muhammad Qais"} · ${
                 poem.reading_minutes
               } min read`}
         </Link>

@@ -154,7 +154,7 @@ export default function PoetDashboardPage() {
             {lang === "ur" ? "میری کتابیں" : "My books"}
           </Link>
           <Link
-            href={`/poet/${user?.username ?? "salman-qais"}`}
+            href={`/poet/${user?.username ?? "muhammad-qais"}`}
             className="font-poetry block rounded-[12px] px-4 py-2.5 text-base text-muted-foreground hover:bg-secondary hover:text-foreground"
           >
             {lang === "ur" ? "میرا صفحہ" : "Public profile"}

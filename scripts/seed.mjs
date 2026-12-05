@@ -63,9 +63,9 @@ async function run() {
   console.log("Seeding Qais database...");
 
   const qaisId = await ensureUser("admin@qais.pk", "QaisAdmin123!", {
-    username: "salman-qais",
-    full_name: "سلمان قیس",
-    full_name_en: "Salman Qais",
+    username: "muhammad-qais",
+    full_name: "محمد قیس",
+    full_name_en: "Muhammad Qais",
     role: "admin",
     bio: "لفظ میرے لیے دنیا کو ذرا اور محبت سے دیکھنے کا ایک بہانہ ہیں۔ غزل، نظم اور ان کے بیچ کہیں زندگی۔",
     bio_en: "Words are a way to look at the world with a little more tenderness.",
