@@ -141,6 +141,27 @@ export default function CheckoutPage() {
     }
   }
 
+  if (!user) {
+    return (
+      <main className="mx-auto max-w-[1160px] px-5 py-16">
+        <QaisEmptyState
+          title={
+            lang === "ur"
+              ? "آرڈر کرنے کے لیے اکاؤنٹ درکار ہے"
+              : "Account required to order"
+          }
+          description={
+            lang === "ur"
+              ? "کتاب آرڈر کرنے کے لیے براہ کرم پہلے لاگ ان کریں یا نیا اکاؤنٹ بنائیں۔"
+              : "Please sign in or create an account before placing an order."
+          }
+          actionLabel={lang === "ur" ? "داخل ہوں / اکاؤنٹ بنائیں" : "Sign in"}
+          actionHref="/login"
+        />
+      </main>
+    );
+  }
+
   if (cart.length === 0) {
     return (
       <main className="mx-auto max-w-[1160px] px-5 py-16">

@@ -11,6 +11,13 @@ export async function POST(request: Request) {
     data: { user },
   } = await supabase.auth.getUser();
 
+  if (!user) {
+    return NextResponse.json(
+      { error: "Please sign in to upload payment proof" },
+      { status: 401 }
+    );
+  }
+
   const formData = await request.formData().catch(() => null);
   const file = formData?.get("file");
 

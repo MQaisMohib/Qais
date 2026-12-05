@@ -35,8 +35,9 @@ export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const isDashboard = pathname.startsWith("/dashboard");
   const isAdmin = pathname.startsWith("/admin");
+  const isCheckout = pathname.startsWith("/checkout");
 
-  if ((isDashboard || isAdmin) && !user) {
+  if ((isDashboard || isAdmin || isCheckout) && !user) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("next", pathname);
     return NextResponse.redirect(loginUrl);

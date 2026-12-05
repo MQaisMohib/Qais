@@ -11,6 +11,13 @@ export async function GET() {
   } = await supabase.auth.getUser();
 
   if (!user) {
+    return NextResponse.json(
+      { error: "Please create an account or sign in to place an order" },
+      { status: 401 }
+    );
+  }
+
+  if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -41,6 +48,13 @@ export async function POST(request: Request) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
+
+  if (!user) {
+    return NextResponse.json(
+      { error: "Please create an account or sign in to place an order" },
+      { status: 401 }
+    );
+  }
 
   const json = await request.json().catch(() => null);
   const parsed = orderInputSchema.safeParse(json);
@@ -139,7 +153,7 @@ export async function POST(request: Request) {
     .from("orders")
     .insert({
       order_number: orderNumber,
-      buyer_id: user?.id ?? null,
+      buyer_id: user.id,
       buyer_name: sanitizeText(parsed.data.buyerName),
       buyer_email: sanitizeText(parsed.data.buyerEmail),
       buyer_phone: sanitizeText(parsed.data.buyerPhone),
