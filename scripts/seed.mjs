@@ -40,7 +40,7 @@ async function ensureUser(email, password, profileData) {
     user = data.user;
   }
 
-  await supabase
+  const { error: updateErr } = await supabase
     .from("profiles")
     .update({
       username: profileData.username,
@@ -53,6 +53,8 @@ async function ensureUser(email, password, profileData) {
       is_founder: Boolean(profileData.is_founder),
     })
     .eq("id", user.id);
+
+  if (updateErr) throw updateErr;
 
   return user.id;
 }

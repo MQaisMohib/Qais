@@ -110,6 +110,14 @@ export default function PoetDashboardPage() {
         </div>
 
         <div className="flex flex-wrap gap-3">
+          {user?.role === "admin" ? (
+            <Link
+              href="/admin"
+              className="font-poetry inline-flex min-h-11 items-center rounded-[16px] border border-primary bg-primary/10 px-5 py-2 text-base font-semibold text-primary hover:bg-primary/20"
+            >
+              {lang === "ur" ? "منتظم پینل (Admin)" : "Open Admin Panel"}
+            </Link>
+          ) : null}
           <Link
             href="/dashboard/write"
             className="font-poetry inline-flex min-h-11 items-center rounded-[16px] bg-primary px-5 py-2 text-base text-primary-foreground hover:opacity-90"

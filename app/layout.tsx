@@ -35,8 +35,25 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "قیس — اردو شاعری اور کتب خانہ",
-  description: "اردو شاعری، غزل، نظم، رباعی اور کتابوں کا آن لائن مرکز",
+  title: {
+    default: "قیس — اردو شاعری اور کتب خانہ",
+    template: "%s | قیس",
+  },
+  description:
+    "اردو شاعری، غزل، نظم، رباعی اور مستند شعری کتب کا آن لائن ادبی مرکز۔",
+  openGraph: {
+    type: "website",
+    locale: "ur_PK",
+    siteName: "قیس",
+    title: "قیس — اردو شاعری اور کتب خانہ",
+    description:
+      "لفظ سے رشتہ، کتاب سے محبت — اردو شاعری اور کتابوں کا آن لائن مرکز۔",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "قیس — اردو شاعری اور کتب خانہ",
+    description: "اردو شاعری اور کتابوں کا آن لائن ادبی مرکز۔",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
