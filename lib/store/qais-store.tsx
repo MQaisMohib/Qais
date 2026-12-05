@@ -7,7 +7,6 @@ import type {
   PlatformSettings,
   Poem,
   Profile,
-  UserRole,
 } from "@/lib/data/types";
 import { createClient } from "@/lib/supabase/client";
 
@@ -31,7 +30,6 @@ interface QaisContextValue {
   loadingData: boolean;
 
   user: Profile | null;
-  loginAsDemo: (role: UserRole) => Promise<boolean>;
   logout: () => Promise<void>;
 
   cart: CartItem[];
@@ -71,12 +69,6 @@ interface QaisContextValue {
 }
 
 const QaisContext = React.createContext<QaisContextValue | undefined>(undefined);
-
-const DEMO_CREDS: Record<UserRole, { email: string; password: string }> = {
-  reader: { email: "reader@qais.pk", password: "QaisReader123!" },
-  poet: { email: "poet@qais.pk", password: "QaisPoet123!" },
-  admin: { email: "admin@qais.pk", password: "QaisAdmin123!" },
-};
 
 export function QaisProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = React.useState<Lang>("ur");
@@ -282,28 +274,6 @@ export function QaisProvider({ children }: { children: React.ReactNode }) {
   const toggleLang = React.useCallback(() => {
     setLang(lang === "ur" ? "en" : "ur");
   }, [lang, setLang]);
-
-  const loginAsDemo = React.useCallback(
-    async (role: UserRole): Promise<boolean> => {
-      const creds = DEMO_CREDS[role];
-      const supabase = createClient();
-      const { error } = await supabase.auth.signInWithPassword({
-        email: creds.email,
-        password: creds.password,
-      });
-      if (error) {
-        showToast(error.message, "error");
-        return false;
-      }
-      await refreshData();
-      showToast(
-        lang === "ur" ? "ڈیمو اکاؤنٹ سے لاگ ان ہو گیا!" : "Signed in to demo account!",
-        "success"
-      );
-      return true;
-    },
-    [lang, refreshData, showToast]
-  );
 
   const logout = React.useCallback(async () => {
     const supabase = createClient();
@@ -539,7 +509,6 @@ export function QaisProvider({ children }: { children: React.ReactNode }) {
         toggleLang,
         loadingData,
         user,
-        loginAsDemo,
         logout,
         cart,
         addToCart,

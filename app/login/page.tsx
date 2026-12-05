@@ -14,7 +14,7 @@ const loginSchema = z.object({
 
 export default function LoginPage() {
   const router = useRouter();
-  const { lang, loginAsDemo, showToast } = useQais();
+  const { lang, showToast } = useQais();
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
@@ -133,47 +133,6 @@ export default function LoginPage() {
                 : "Sign in"}
             </button>
           </form>
-
-          {/* Seeded Demo Accounts for Testing */}
-          <div className="mt-6 rounded-[16px] border border-border bg-secondary/50 p-4">
-            <p className="mb-3 text-xs font-medium text-muted-foreground">
-              {lang === "ur"
-                ? "ٹیسٹنگ کے لیے ڈیمو اکاؤنٹس (UI پیش نظارہ):"
-                : "Demo accounts for UI preview:"}
-            </p>
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                onClick={async () => {
-                  const ok = await loginAsDemo("reader");
-                  if (ok) router.push("/");
-                }}
-                className="min-h-11 rounded-[12px] border border-border bg-card px-2 py-1.5 text-sm hover:bg-secondary"
-              >
-                {lang === "ur" ? "قاری (Reader)" : "Reader"}
-              </button>
-              <button
-                type="button"
-                onClick={async () => {
-                  const ok = await loginAsDemo("poet");
-                  if (ok) router.push("/dashboard");
-                }}
-                className="min-h-11 rounded-[12px] border border-border bg-card px-2 py-1.5 text-sm hover:bg-secondary"
-              >
-                {lang === "ur" ? "شاعر (Poet)" : "Poet"}
-              </button>
-              <button
-                type="button"
-                onClick={async () => {
-                  const ok = await loginAsDemo("admin");
-                  if (ok) router.push("/admin");
-                }}
-                className="min-h-11 rounded-[12px] border border-primary/40 bg-primary/10 px-2 py-1.5 text-sm font-medium text-primary hover:bg-primary/20"
-              >
-                {lang === "ur" ? "منتظم (Admin)" : "Admin"}
-              </button>
-            </div>
-          </div>
 
           <p className="mt-6 text-center text-sm text-muted-foreground">
             <Link href="/signup" className="text-primary hover:underline">
