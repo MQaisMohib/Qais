@@ -22,7 +22,11 @@ export function SiteFooter() {
               {lang === "ur" ? "کتابیں" : "Books"}
             </Link>
             <span aria-hidden="true">·</span>
-            <Link href="/poet/salman-qais" className="hover:text-foreground">
+            <Link href="/orders" className="hover:text-foreground">
+              {lang === "ur" ? "آرڈر ٹریک کریں" : "Track Order"}
+            </Link>
+            <span aria-hidden="true">·</span>
+            <Link href="/poet/muhammad-qais" className="hover:text-foreground">
               {lang === "ur" ? "رابطہ" : "Contact"}
             </Link>
             <span aria-hidden="true">·</span>
