@@ -55,40 +55,45 @@ export default function SignupPage() {
 
     setSubmitting(true);
     try {
-      const supabase = createClient();
-      const { data, error } = await supabase.auth.signUp({
-        email: parsed.data.email,
-        password: parsed.data.password,
-        options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
-          data: {
-            full_name: parsed.data.fullName,
-            role: parsed.data.role as UserRole,
-          },
-        },
+      const res = await fetch("/api/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fullName: parsed.data.fullName,
+          email: parsed.data.email,
+          password: parsed.data.password,
+          role: parsed.data.role as UserRole,
+        }),
       });
-
-      if (error) {
-        showToast(error.message, "error");
+      const resData = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showToast(resData.error ?? "Unable to create account", "error");
         return;
       }
 
-      if (data.session) {
-        showToast(
-          lang === "ur" ? "اکاؤنٹ بن گیا! خوش آمدید" : "Account created!",
-          "success"
-        );
-        router.push(role === "poet" ? "/dashboard" : "/");
-        router.refresh();
-      } else {
+      const supabase = createClient();
+      const { error: signInErr } = await supabase.auth.signInWithPassword({
+        email: parsed.data.email.toLowerCase(),
+        password: parsed.data.password,
+      });
+
+      if (signInErr) {
         showToast(
           lang === "ur"
-            ? "تصدیقی لنک آپ کے ای میل پر بھیج دیا گیا ہے"
-            : "Check your email for the confirmation link",
+            ? "اکاؤنٹ بن گیا! اب لاگ ان کریں"
+            : "Account created! Please sign in.",
           "success"
         );
         router.push("/login");
+        return;
       }
+
+      showToast(
+        lang === "ur" ? "اکاؤنٹ بن گیا! خوش آمدید" : "Account created!",
+        "success"
+      );
+      router.push(role === "poet" ? "/dashboard" : "/");
+      router.refresh();
     } catch {
       showToast(
         lang === "ur"
