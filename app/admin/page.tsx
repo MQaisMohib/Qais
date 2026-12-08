@@ -26,18 +26,14 @@ export default function AdminPage() {
     showToast,
   } = useQais();
 
-  const [commissionRate, setCommissionRate] = React.useState(
-    platformSettings.commission_percent
-  );
+  const [commissionRate, setCommissionRate] = React.useState<number | null>(null);
+  const effectiveCommission =
+    commissionRate ?? platformSettings.commission_percent;
   const [totalSales, setTotalSales] = React.useState(0);
   const [platformRevenue, setPlatformRevenue] = React.useState(0);
   const [orders, setOrders] = React.useState<Order[]>([]);
   const [payouts, setPayouts] = React.useState<Payout[]>([]);
   const [auditLog, setAuditLog] = React.useState<AuditEntry[]>([]);
-
-  React.useEffect(() => {
-    setCommissionRate(platformSettings.commission_percent);
-  }, [platformSettings.commission_percent]);
 
   const loadOverview = React.useCallback(async () => {
     const res = await fetch("/api/admin/overview");
@@ -52,7 +48,10 @@ export default function AdminPage() {
   }, []);
 
   React.useEffect(() => {
-    loadOverview();
+    const id = window.setTimeout(() => {
+      void loadOverview();
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [loadOverview]);
 
   const pendingPoems = poems.filter((p) => p.status === "submitted");
@@ -64,7 +63,7 @@ export default function AdminPage() {
     const res = await fetch("/api/admin/settings", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ commissionPercent: Number(commissionRate) }),
+      body: JSON.stringify({ commissionPercent: Number(effectiveCommission) }),
     });
     if (!res.ok) {
       showToast("Failed to update commission", "error");
@@ -73,8 +72,8 @@ export default function AdminPage() {
     await Promise.all([refreshData(), loadOverview()]);
     showToast(
       lang === "ur"
-        ? `کمیشن کی شرح ${commissionRate}% محفوظ ہو گئی`
-        : `Commission updated to ${commissionRate}%`,
+        ? `کمیشن کی شرح ${effectiveCommission}% محفوظ ہو گئی`
+        : `Commission updated to ${effectiveCommission}%`,
       "success"
     );
   }
@@ -441,7 +440,7 @@ export default function AdminPage() {
                   type="number"
                   min={0}
                   max={50}
-                  value={commissionRate}
+                  value={effectiveCommission}
                   onChange={(e) => setCommissionRate(Number(e.target.value))}
                   className="min-h-11 w-28 rounded-[16px] border border-border bg-background px-4 py-2 text-base"
                 />

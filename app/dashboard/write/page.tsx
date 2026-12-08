@@ -19,16 +19,11 @@ export default function PoetryEditorPage() {
   const [originalConfirmed, setOriginalConfirmed] = React.useState(true);
   const [saving, setSaving] = React.useState(false);
 
-  React.useEffect(() => {
-    if (!categoryId && categories.length > 0) {
-      setCategoryId(categories[0].id);
-    }
-  }, [categories, categoryId]);
-
-  const selectedCategory = categories.find((c) => c.id === categoryId);
+  const effectiveCategoryId = categoryId || categories[0]?.id || "";
+  const selectedCategory = categories.find((c) => c.id === effectiveCategoryId);
 
   async function handleSave(status: "draft" | "submitted") {
-    if (!title.trim() || !body.trim() || !categoryId) {
+    if (!title.trim() || !body.trim() || !effectiveCategoryId) {
       showToast(
         lang === "ur"
           ? "براہ کرم عنوان، صنف اور کلام درج کریں"
@@ -49,7 +44,7 @@ export default function PoetryEditorPage() {
     setSaving(true);
     const ok = await submitPoem({
       title: title.trim(),
-      categoryId,
+      categoryId: effectiveCategoryId,
       body: body.trim(),
       tags: tags
         .split(/[،,]/)
@@ -81,15 +76,17 @@ export default function PoetryEditorPage() {
         <div className="flex flex-wrap gap-3">
           <button
             type="button"
+            disabled={saving}
             onClick={() => handleSave("draft")}
-            className="font-poetry min-h-11 rounded-[16px] border border-border bg-card px-5 py-2 text-base hover:bg-secondary"
+            className="font-poetry min-h-11 rounded-[16px] border border-border bg-card px-5 py-2 text-base hover:bg-secondary disabled:opacity-60"
           >
             {lang === "ur" ? "مسودہ محفوظ کریں" : "Save draft"}
           </button>
           <button
             type="button"
+            disabled={saving}
             onClick={() => handleSave("submitted")}
-            className="font-poetry min-h-11 rounded-[16px] bg-primary px-6 py-2 text-base text-primary-foreground hover:opacity-90"
+            className="font-poetry min-h-11 rounded-[16px] bg-primary px-6 py-2 text-base text-primary-foreground hover:opacity-90 disabled:opacity-60"
           >
             {lang === "ur" ? "جائزے کے لیے بھیجیں" : "Submit for review"}
           </button>
@@ -116,7 +113,7 @@ export default function PoetryEditorPage() {
               {lang === "ur" ? "صنف" : "Category"}
             </span>
             <select
-              value={categoryId}
+              value={effectiveCategoryId}
               onChange={(e) => setCategoryId(e.target.value)}
               className="font-poetry min-h-11 w-full rounded-[16px] border border-border bg-background px-4 py-2 text-base"
             >

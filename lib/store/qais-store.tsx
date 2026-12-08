@@ -227,37 +227,44 @@ export function QaisProvider({ children }: { children: React.ReactNode }) {
   React.useEffect(() => {
     const savedLang = window.localStorage.getItem("qais-lang");
     if (savedLang === "en" || savedLang === "ur") {
-      setLangState(savedLang);
       document.documentElement.lang = savedLang;
       document.documentElement.dir = savedLang === "ur" ? "rtl" : "ltr";
     }
 
     const savedCart = window.localStorage.getItem("qais-cart");
-    if (savedCart) {
-      try {
-        setCart(JSON.parse(savedCart));
-      } catch {
-        // ignore invalid cart cache
-      }
-    }
 
-    refreshData();
+    const initTimer = window.setTimeout(() => {
+      if (savedLang === "en" || savedLang === "ur") {
+        setLangState(savedLang);
+      }
+      if (savedCart) {
+        try {
+          setCart(JSON.parse(savedCart));
+        } catch {
+          // ignore invalid cart cache
+        }
+      }
+      void refreshData();
+    }, 0);
 
     if (
       !process.env.NEXT_PUBLIC_SUPABASE_URL ||
       !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
     ) {
-      return;
+      return () => window.clearTimeout(initTimer);
     }
 
     const supabase = createClient();
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(() => {
-      refreshData();
+      void refreshData();
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      window.clearTimeout(initTimer);
+      subscription.unsubscribe();
+    };
   }, [refreshData]);
 
   React.useEffect(() => {

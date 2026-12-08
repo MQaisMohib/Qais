@@ -10,7 +10,7 @@ import { PoetryCard } from "@/components/poetry/poetry-card";
 import { DiamondDivider } from "@/components/poetry/diamond-divider";
 
 export default function HomePage() {
-  const { lang, poems, books, categories, profiles, showToast } = useQais();
+  const { lang, poems, books, categories, profiles, loadingData, showToast } = useQais();
   const [activeSlide, setActiveSlide] = React.useState(0);
   const [selectedCategory, setSelectedCategory] = React.useState<string>("all");
   const [newsletterEmail, setNewsletterEmail] = React.useState("");
@@ -292,11 +292,22 @@ export default function HomePage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          {filteredPoems.map((poem) => (
-            <PoetryCard key={poem.id} poem={poem} />
-          ))}
-        </div>
+        {loadingData ? (
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            {[1, 2].map((i) => (
+              <div
+                key={i}
+                className="h-56 animate-pulse rounded-[24px] border border-border bg-card p-6"
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            {filteredPoems.map((poem) => (
+              <PoetryCard key={poem.id} poem={poem} />
+            ))}
+          </div>
+        )}
       </section>
 
       {/* 4. Featured Poets */}
@@ -304,33 +315,44 @@ export default function HomePage() {
         <h2 className="font-poetry mb-6 text-3xl text-foreground">
           {lang === "ur" ? "اہلِ سخن" : "The voices behind the verse"}
         </h2>
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-          {featuredPoets.map((poet) => (
-            <div
-              key={poet.id}
-              className="flex flex-col gap-2 rounded-[24px] border border-border bg-card p-6 transition-transform duration-200 hover:-translate-y-1"
-            >
-              <h3 className="font-poetry text-2xl text-foreground">
-                {lang === "ur" ? poet.full_name : poet.full_name_en}
-              </h3>
-              <p className="text-sm text-muted-foreground">
-                {lang === "ur"
-                  ? `${poet.is_founder ? "بانیِ قیس" : "شاعر"} · ${toUrduDigits(
-                      poet.poems_count
-                    )} تخلیقات`
-                  : `${poet.is_founder ? "Founder" : "Poet"} · ${
-                      poet.poems_count
-                    } poems`}
-              </p>
-              <Link
-                href={`/poet/${poet.username}`}
-                className="font-poetry mt-2 min-h-11 inline-flex items-center text-base text-primary hover:underline"
+        {loadingData ? (
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+            {[1, 2, 3].map((i) => (
+              <div
+                key={i}
+                className="h-36 animate-pulse rounded-[24px] border border-border bg-card p-6"
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+            {featuredPoets.map((poet) => (
+              <div
+                key={poet.id}
+                className="flex flex-col gap-2 rounded-[24px] border border-border bg-card p-6 transition-transform duration-200 hover:-translate-y-1"
               >
-                {lang === "ur" ? "کلام دیکھیے ←" : "Meet the poet →"}
-              </Link>
-            </div>
-          ))}
-        </div>
+                <h3 className="font-poetry text-2xl text-foreground">
+                  {lang === "ur" ? poet.full_name : poet.full_name_en}
+                </h3>
+                <p className="text-sm text-muted-foreground">
+                  {lang === "ur"
+                    ? `${poet.is_founder ? "بانیِ قیس" : "شاعر"} · ${toUrduDigits(
+                        poet.poems_count
+                      )} تخلیقات`
+                    : `${poet.is_founder ? "Founder" : "Poet"} · ${
+                        poet.poems_count
+                      } poems`}
+                </p>
+                <Link
+                  href={`/poet/${poet.username}`}
+                  className="font-poetry mt-2 min-h-11 inline-flex items-center text-base text-primary hover:underline"
+                >
+                  {lang === "ur" ? "کلام دیکھیے ←" : "Meet the poet →"}
+                </Link>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* 5. Community Books */}

@@ -43,7 +43,7 @@ export function SiteHeader() {
     { href: "/#poetry", labelUr: "شاعری", labelEn: "Poetry" },
     { href: "/market", labelUr: "کتابیں", labelEn: "Books" },
     { href: "/orders", labelUr: "آرڈر ٹریک", labelEn: "Track Order" },
-    { href: "/poet/muhammad-qais", labelUr: "شعرا", labelEn: "Poets" },
+    { href: "/poets", labelUr: "شعرا", labelEn: "Poets" },
     { href: "/dashboard/write", labelUr: "شائع کریں", labelEn: "Publish" },
   ];
 
@@ -84,11 +84,11 @@ export function SiteHeader() {
             ) : null}
           </nav>
 
-          {/* Desktop Utilities */}
-          <div className="hidden items-center gap-4 md:flex">
+          {/* Shared Utilities (single EN & Theme toggle across breakpoints) */}
+          <div className="flex items-center gap-2 md:gap-4">
             <Link
               href="/cart"
-              className="font-poetry min-h-11 inline-flex items-center gap-1.5 px-2 text-base text-foreground hover:text-primary"
+              className="font-poetry hidden min-h-11 items-center gap-1.5 px-2 text-base text-foreground hover:text-primary md:inline-flex"
             >
               <span>{lang === "ur" ? "ٹوکری" : "Bag"}</span>
               <span className="tabular-nums text-primary">
@@ -99,10 +99,13 @@ export function SiteHeader() {
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              className="font-poetry min-h-11 inline-flex items-center gap-1.5 px-2 text-base text-foreground hover:text-primary"
+              aria-label={lang === "ur" ? "تلاش" : "Search"}
+              className="font-poetry min-h-11 min-w-11 inline-flex items-center justify-center gap-1.5 px-2 text-base text-foreground hover:text-primary"
             >
-              <Search className="size-4" />
-              <span>{lang === "ur" ? "تلاش" : "Search"}</span>
+              <Search className="size-5 md:size-4" />
+              <span className="hidden md:inline">
+                {lang === "ur" ? "تلاش" : "Search"}
+              </span>
             </button>
 
             <button
@@ -115,64 +118,44 @@ export function SiteHeader() {
 
             <ThemeToggle />
 
-            {user ? (
-              <div className="flex items-center gap-2">
+            <div className="hidden md:block">
+              {user ? (
+                <div className="flex items-center gap-2">
+                  <Link
+                    href={
+                      user.role === "admin"
+                        ? "/admin"
+                        : user.role === "poet"
+                        ? "/dashboard"
+                        : "/orders"
+                    }
+                    className="font-poetry inline-flex min-h-11 items-center rounded-[16px] bg-primary px-5 py-2 text-base text-primary-foreground hover:opacity-90"
+                  >
+                    {lang === "ur" ? user.full_name : user.full_name_en}
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={logout}
+                    className="font-poetry min-h-11 rounded-[16px] border border-border px-3 py-2 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground"
+                  >
+                    {lang === "ur" ? "باہر نکلیں" : "Sign out"}
+                  </button>
+                </div>
+              ) : (
                 <Link
-                  href={
-                    user.role === "admin"
-                      ? "/admin"
-                      : user.role === "poet"
-                      ? "/dashboard"
-                      : "/orders"
-                  }
-                  className="font-poetry inline-flex min-h-11 items-center rounded-[16px] bg-primary px-5 py-2 text-base text-primary-foreground hover:opacity-90"
+                  href="/login"
+                  className="font-poetry inline-flex min-h-11 items-center rounded-[16px] bg-primary px-6 py-2 text-base text-primary-foreground hover:opacity-90"
                 >
-                  {lang === "ur" ? user.full_name : user.full_name_en}
+                  {lang === "ur" ? "داخل ہوں" : "Sign in"}
                 </Link>
-                <button
-                  type="button"
-                  onClick={logout}
-                  className="font-poetry min-h-11 rounded-[16px] border border-border px-3 py-2 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground"
-                >
-                  {lang === "ur" ? "باہر نکلیں" : "Sign out"}
-                </button>
-              </div>
-            ) : (
-              <Link
-                href="/login"
-                className="font-poetry inline-flex min-h-11 items-center rounded-[16px] bg-primary px-6 py-2 text-base text-primary-foreground hover:opacity-90"
-              >
-                {lang === "ur" ? "داخل ہوں" : "Sign in"}
-              </Link>
-            )}
-          </div>
-
-          {/* Mobile Controls */}
-          <div className="flex items-center gap-2 md:hidden">
-            <button
-              type="button"
-              onClick={() => setSearchOpen(true)}
-              aria-label={lang === "ur" ? "تلاش" : "Search"}
-              className="min-h-11 min-w-11 inline-flex items-center justify-center text-foreground"
-            >
-              <Search className="size-5" />
-            </button>
-
-            <button
-              type="button"
-              onClick={toggleLang}
-              className="min-h-11 px-2 text-sm font-medium text-muted-foreground"
-            >
-              {lang === "ur" ? "EN" : "اردو"}
-            </button>
-
-            <ThemeToggle />
+              )}
+            </div>
 
             <button
               type="button"
               onClick={() => setMenuOpen(true)}
               aria-label={lang === "ur" ? "مینیو کھولیں" : "Open menu"}
-              className="min-h-11 min-w-11 inline-flex items-center justify-center text-foreground"
+              className="min-h-11 min-w-11 inline-flex items-center justify-center text-foreground md:hidden"
             >
               <Menu className="size-6" />
             </button>
@@ -185,7 +168,7 @@ export function SiteHeader() {
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex flex-col bg-background p-6 md:hidden"
+          className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-background p-6 md:hidden"
         >
           <div className="flex items-center justify-between border-b border-border pb-4">
             <span className="font-poetry text-3xl font-bold text-primary">

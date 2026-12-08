@@ -19,9 +19,12 @@ export function BookCover({
   size = "md",
   className = "",
 }: BookCoverProps) {
+  const rawColor = book.cover_color || "#752E40";
+  const bg = rawColor.toUpperCase() === "#9A8168" ? "#5C4938" : rawColor;
+
   return (
     <div
-      style={{ backgroundColor: book.cover_color || "#752E40" }}
+      style={{ backgroundColor: bg }}
       className={`flex shrink-0 flex-col items-center justify-between overflow-hidden rounded-[4px] border border-white/90 shadow-[0px_12px_24px_0px_rgba(41,31,26,0.17)] ${SIZE_CLASSES[size]} ${className}`}
     >
       <span

@@ -7,7 +7,7 @@ import { BookCard } from "@/components/market/book-card";
 import { QaisEmptyState } from "@/components/layout/state-views";
 
 export default function MarketPage() {
-  const { lang, books } = useQais();
+  const { lang, books, loadingData } = useQais();
   const [search, setSearch] = React.useState("");
   const [filter, setFilter] = React.useState<"all" | "ghazal" | "nazm" | "under1000">("all");
 
@@ -86,7 +86,16 @@ export default function MarketPage() {
         </div>
       </div>
 
-      {filtered.length === 0 ? (
+      {loadingData ? (
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {[1, 2, 3].map((i) => (
+            <div
+              key={i}
+              className="h-96 animate-pulse rounded-[24px] border border-border bg-card p-6"
+            />
+          ))}
+        </div>
+      ) : filtered.length === 0 ? (
         <QaisEmptyState
           title={lang === "ur" ? "کوئی کتاب نہیں ملی" : "No books found"}
           description={

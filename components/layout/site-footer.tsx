@@ -26,15 +26,15 @@ export function SiteFooter() {
               {lang === "ur" ? "آرڈر ٹریک کریں" : "Track Order"}
             </Link>
             <span aria-hidden="true">·</span>
-            <Link href="/poet/muhammad-qais" className="hover:text-foreground">
+            <Link href="/contact" className="hover:text-foreground">
               {lang === "ur" ? "رابطہ" : "Contact"}
             </Link>
             <span aria-hidden="true">·</span>
-            <Link href="/signup" className="hover:text-foreground">
+            <Link href="/terms" className="hover:text-foreground">
               {lang === "ur" ? "شرائط" : "Terms"}
             </Link>
             <span aria-hidden="true">·</span>
-            <Link href="/login" className="hover:text-foreground">
+            <Link href="/privacy" className="hover:text-foreground">
               {lang === "ur" ? "رازداری" : "Privacy"}
             </Link>
           </div>

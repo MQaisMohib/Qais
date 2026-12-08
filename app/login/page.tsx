@@ -18,6 +18,41 @@ export default function LoginPage() {
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
+  const [forgotOpen, setForgotOpen] = React.useState(false);
+  const [resetEmail, setResetEmail] = React.useState("");
+  const [sendingReset, setSendingReset] = React.useState(false);
+
+  async function handleForgotPassword(e: React.FormEvent) {
+    e.preventDefault();
+    if (!resetEmail.trim() || !resetEmail.includes("@")) {
+      showToast(
+        lang === "ur" ? "درست ای میل درج کریں" : "Enter a valid email",
+        "error"
+      );
+      return;
+    }
+    setSendingReset(true);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.auth.resetPasswordForEmail(
+        resetEmail.trim(),
+        { redirectTo: `${window.location.origin}/reset-password` }
+      );
+      if (error) {
+        showToast(error.message, "error");
+        return;
+      }
+      showToast(
+        lang === "ur"
+          ? "پاس ورڈ ری سیٹ لنک آپ کے ای میل پر بھیج دیا گیا ہے"
+          : "Password reset link sent to your email",
+        "success"
+      );
+      setForgotOpen(false);
+    } finally {
+      setSendingReset(false);
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -119,6 +154,16 @@ export default function LoginPage() {
               />
             </label>
 
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setForgotOpen((v) => !v)}
+                className="text-sm text-primary hover:underline"
+              >
+                {lang === "ur" ? "پاس ورڈ بھول گئے؟" : "Forgot password?"}
+              </button>
+            </div>
+
             <button
               type="submit"
               disabled={submitting}
@@ -133,6 +178,40 @@ export default function LoginPage() {
                 : "Sign in"}
             </button>
           </form>
+
+          {forgotOpen ? (
+            <form
+              onSubmit={handleForgotPassword}
+              className="mt-4 space-y-3 rounded-[16px] border border-border bg-secondary/40 p-4"
+            >
+              <p className="text-sm font-medium text-foreground">
+                {lang === "ur"
+                  ? "پاس ورڈ دوبارہ ترتیب دیں"
+                  : "Reset your password"}
+              </p>
+              <input
+                type="email"
+                required
+                value={resetEmail}
+                onChange={(e) => setResetEmail(e.target.value)}
+                placeholder={lang === "ur" ? "اپنا ای میل درج کریں" : "Your email"}
+                className="min-h-11 w-full rounded-[16px] border border-border bg-card px-4 py-2 text-base"
+              />
+              <button
+                type="submit"
+                disabled={sendingReset}
+                className="font-poetry min-h-10 rounded-[14px] bg-primary px-5 py-2 text-sm text-primary-foreground disabled:opacity-60"
+              >
+                {sendingReset
+                  ? lang === "ur"
+                    ? "بھیجا جا رہا ہے..."
+                    : "Sending..."
+                  : lang === "ur"
+                  ? "ری سیٹ لنک بھیجیں"
+                  : "Send reset link"}
+              </button>
+            </form>
+          ) : null}
 
           <p className="mt-6 text-center text-sm text-muted-foreground">
             <Link href="/signup" className="text-primary hover:underline">

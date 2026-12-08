@@ -22,10 +22,20 @@ export default function SignupPage() {
   const [name, setName] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
+  const [consent, setConsent] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!consent) {
+      showToast(
+        lang === "ur"
+          ? "براہ کرم شرائط و ضوابط اور رازداری کی پالیسی سے اتفاق کریں"
+          : "Please agree to the Terms and Privacy Policy",
+        "error"
+      );
+      return;
+    }
     const parsed = signupSchema.safeParse({
       fullName: name.trim(),
       email: email.trim(),
@@ -185,6 +195,42 @@ export default function SignupPage() {
                 placeholder="••••••••"
                 className="min-h-11 w-full rounded-[16px] border border-border bg-background px-4 py-2 text-base"
               />
+            </label>
+
+            <label className="flex items-start gap-2.5 text-sm text-foreground">
+              <input
+                type="checkbox"
+                checked={consent}
+                onChange={(e) => setConsent(e.target.checked)}
+                className="mt-1 size-4 accent-primary"
+              />
+              <span>
+                {lang === "ur" ? (
+                  <>
+                    میں{" "}
+                    <Link href="/terms" className="text-primary underline">
+                      شرائط و ضوابط
+                    </Link>{" "}
+                    اور{" "}
+                    <Link href="/privacy" className="text-primary underline">
+                      رازداری کی پالیسی
+                    </Link>{" "}
+                    سے متفق ہوں۔
+                  </>
+                ) : (
+                  <>
+                    I agree to the{" "}
+                    <Link href="/terms" className="text-primary underline">
+                      Terms
+                    </Link>{" "}
+                    and{" "}
+                    <Link href="/privacy" className="text-primary underline">
+                      Privacy Policy
+                    </Link>
+                    .
+                  </>
+                )}
+              </span>
             </label>
 
             <button

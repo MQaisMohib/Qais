@@ -43,7 +43,10 @@ export default function PoetDashboardPage() {
   }, []);
 
   React.useEffect(() => {
-    loadEarnings();
+    const id = window.setTimeout(() => {
+      void loadEarnings();
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [loadEarnings]);
 
   const myPoems = React.useMemo(

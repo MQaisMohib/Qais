@@ -5,13 +5,14 @@ import { useRouter } from "next/navigation";
 import type { PaymentMethod } from "@/lib/data/types";
 import { formatPKR } from "@/lib/utils/format";
 import { useQais } from "@/lib/store/qais-store";
-import { QaisEmptyState } from "@/components/layout/state-views";
+import { QaisEmptyState, QaisLoadingScreen } from "@/components/layout/state-views";
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { lang, user, cart, platformSettings, clearCart, showToast } = useQais();
+  const { lang, user, loadingData, cart, platformSettings, clearCart, showToast } = useQais();
 
-  const [name, setName] = React.useState(user?.full_name ?? "");
+  const [name, setName] = React.useState("");
+  const effectiveName = name || user?.full_name || "";
   const [phone, setPhone] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [address, setAddress] = React.useState("");
@@ -66,7 +67,7 @@ export default function CheckoutPage() {
     e.preventDefault();
     if (cart.length === 0) return;
 
-    if (!name.trim() || !phone.trim() || !email.trim() || !address.trim()) {
+    if (!effectiveName.trim() || !phone.trim() || !email.trim() || !address.trim()) {
       showToast(
         lang === "ur"
           ? "براہ کرم ترسیل کی تمام معلومات درج کریں"
@@ -110,7 +111,7 @@ export default function CheckoutPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          buyerName: name.trim(),
+          buyerName: effectiveName.trim(),
           buyerEmail: email.trim(),
           buyerPhone: phone.trim(),
           shippingAddress: address.trim(),
@@ -139,6 +140,10 @@ export default function CheckoutPage() {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  if (loadingData) {
+    return <QaisLoadingScreen />;
   }
 
   if (!user) {
@@ -209,7 +214,7 @@ export default function CheckoutPage() {
                 <input
                   type="text"
                   required
-                  value={name}
+                  value={effectiveName}
                   onChange={(e) => setName(e.target.value)}
                   className="min-h-11 w-full rounded-[16px] border border-border bg-background px-4 py-2 text-base"
                 />

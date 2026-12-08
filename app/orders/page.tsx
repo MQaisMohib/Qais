@@ -20,6 +20,10 @@ export default function OrdersPage() {
   const [tracking, setTracking] = React.useState(false);
 
   React.useEffect(() => {
+    if (!user) {
+      const id = window.setTimeout(() => setLoading(false), 0);
+      return () => window.clearTimeout(id);
+    }
     fetch("/api/orders")
       .then((r) => (r.ok ? r.json() : { orders: [] }))
       .then((d) => setOrders(d.orders ?? []))

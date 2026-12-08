@@ -59,7 +59,7 @@
   --secondary: #EFE8DA;
   --secondary-foreground: #25221F;
   --muted: #EFE8DA;
-  --muted-foreground: #776C63;
+  --muted-foreground: #635951;
   --accent: #752E40;
   --accent-foreground: #FFFCF6;
   --destructive: #B42318;
@@ -76,8 +76,8 @@
   --card-foreground: #F3EBDD;
   --popover: #252422;
   --popover-foreground: #F3EBDD;
-  --primary: #752E40;
-  --primary-foreground: #F3EBDD;
+  --primary: #D47A8E;
+  --primary-foreground: #191918;
   --secondary: #2E2C29;
   --secondary-foreground: #F3EBDD;
   --muted: #2E2C29;

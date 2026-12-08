@@ -7,14 +7,35 @@ import { formatPKR, toUrduDigits } from "@/lib/utils/format";
 import { useQais } from "@/lib/store/qais-store";
 import { PoetryCard } from "@/components/poetry/poetry-card";
 import { BookCover } from "@/components/market/book-cover";
+import { QaisEmptyState, QaisLoadingScreen } from "@/components/layout/state-views";
 
 export default function PoetProfilePage() {
   const params = useParams<{ username: string }>();
-  const { lang, poems, books, profiles, followedPoetIds, toggleFollowPoet } = useQais();
+  const { lang, poems, books, profiles, loadingData, followedPoetIds, toggleFollowPoet } = useQais();
   const [tab, setTab] = React.useState<"poems" | "books" | "bio">("poems");
 
+  if (loadingData) return <QaisLoadingScreen />;
+
   const poet =
-    profiles.find((p) => p.username === params.username) ?? profiles[0];
+    profiles.find((p) => p.username === params.username) ??
+    profiles.find((p) => p.role !== "reader");
+
+  if (!poet) {
+    return (
+      <main className="mx-auto max-w-[1120px] px-5 py-16">
+        <QaisEmptyState
+          title={lang === "ur" ? "شاعر نہیں ملا" : "Poet not found"}
+          description={
+            lang === "ur"
+              ? "مطلوبہ شاعر کا صفحہ دستیاب نہیں ہے۔"
+              : "This poet profile could not be found."
+          }
+          actionLabel={lang === "ur" ? "تمام شعرا دیکھیں" : "All poets"}
+          actionHref="/poets"
+        />
+      </main>
+    );
+  }
   const isFollowing = followedPoetIds.includes(poet.id);
 
   const poetPoems = poems.filter(
