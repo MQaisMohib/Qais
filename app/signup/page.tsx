@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { z } from "zod";
+import { Eye, EyeOff } from "lucide-react";
 import type { UserRole } from "@/lib/data/types";
 import { createClient } from "@/lib/supabase/client";
 import { useQais } from "@/lib/store/qais-store";
@@ -22,6 +23,7 @@ export default function SignupPage() {
   const [name, setName] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
+  const [showPassword, setShowPassword] = React.useState(false);
   const [consent, setConsent] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
 
@@ -191,15 +193,25 @@ export default function SignupPage() {
               <span className="text-muted-foreground">
                 {lang === "ur" ? "پاس ورڈ (کم از کم ۸ حروف)" : "Password (8+ chars)"}
               </span>
-              <input
-                type="password"
-                required
-                minLength={8}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="min-h-11 w-full rounded-[16px] border border-border bg-background px-4 py-2 text-base"
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  required
+                  minLength={8}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="min-h-11 w-full rounded-[16px] border border-border bg-background px-4 py-2 pe-12 text-base"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute inset-y-0 end-2 flex items-center px-2 text-muted-foreground hover:text-foreground"
+                >
+                  {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                </button>
+              </div>
             </label>
 
             <label className="flex items-start gap-2.5 text-sm text-foreground">
